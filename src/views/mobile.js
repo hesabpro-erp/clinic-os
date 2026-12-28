@@ -32,10 +32,10 @@ ${
 }
 
 const TABS = (active, home) => [
-  { href: home, icon: icon('user', 23), label: 'حسابي', on: false },
-  { href: home, icon: icon('bell', 23), label: 'التنبيهات', on: false },
-  { href: home, icon: icon('clipboard', 23), label: 'المواعيد', on: active === 'list' },
   { href: home, icon: icon('home', 23), label: 'الرئيسية', on: active === 'home' },
+  { href: home, icon: icon('clipboard', 23), label: 'المواعيد', on: active === 'list' },
+  { href: home, icon: icon('bell', 23), label: 'التنبيهات', on: false },
+  { href: home, icon: icon('user', 23), label: 'حسابي', on: false },
 ];
 
 export function doctorAppPage({ user, portal, act = '', flash = '', error = '' }) {
