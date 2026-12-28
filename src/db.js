@@ -35,6 +35,7 @@ CREATE TABLE IF NOT EXISTS doctors (
   room TEXT NOT NULL,
   phone TEXT NOT NULL,
   icon TEXT NOT NULL,
+  photo TEXT NOT NULL DEFAULT '',
   fee REAL NOT NULL,
   rating REAL NOT NULL,
   years INTEGER NOT NULL,

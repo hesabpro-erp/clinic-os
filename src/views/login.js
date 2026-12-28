@@ -9,7 +9,7 @@ const DEMO = [
 
 export function loginPage({ error = '', kpis, next = '' }) {
   const body = `<div class="auth-wrap">
-  <section class="auth-side">
+  <section class="auth-side has-photo">
     <div class="brand" style="color:#fff;margin:0;font-size:24px">Clinic OS</div>
     <h2>عيادتك منظمة من الحجز<br />حتى الروشتة</h2>
     <p>نظام سهل وسريع على الكمبيوتر والموبايل، بالعربي والإنجليزي.</p>

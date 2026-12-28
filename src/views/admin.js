@@ -53,7 +53,7 @@ export function dashboardPage({ user, kpis, series, featured, flash }) {
     ${featured
       .map(
         (f) => `<div class="activity-row">
-        <div class="name"><span class="cell-icon"><span class="emoji">${esc(f.icon)}</span></span>${esc(f.title)}</div>
+        <div class="name"><span class="cell-icon"><img class="thumb-av" src="${esc(f.img)}" alt="" loading="lazy" /></span>${esc(f.title)}</div>
         <div class="qty">${esc(f.sub)}</div>
         <div><a class="chip" href="${f.href}">عرض</a></div>
       </div>`
@@ -311,22 +311,23 @@ export function doctorsPage({ user, doctors, stats, flash }) {
   <div class="grid-3">
     ${doctors
       .map(
-        (d) => `<div class="card">
-        <div style="display:flex;align-items:center;gap:12px">
-          <div class="cell-icon"><span class="emoji" style="width:46px;height:46px;font-size:24px">${esc(d.icon)}</span></div>
+        (d) => `<div class="card doc-card-lg">
+        <div class="doc-photo"><img src="${esc(d.photo)}" alt="${esc(d.name)}" loading="lazy" /></div>
+        <div class="doc-head">
           <div>
             <div style="font-weight:700;font-size:16px">${esc(d.name)}</div>
             <div class="cell-muted">${esc(d.specialty)} · ${esc(d.room)}</div>
           </div>
+          <span class="badge-soft">${esc(d.rating)} ★</span>
         </div>
         <div class="stat-line" style="margin-top:14px"><span>سعر الكشف</span><b>${esc(money(d.fee))}</b></div>
         <div class="stat-line"><span>مواعيد اليوم</span><b>${esc(num(d.today_count))}</b></div>
         <div class="stat-line"><span>إجمالي الزيارات</span><b>${esc(num(d.total_visits))}</b></div>
         <div class="stat-line"><span>الإيراد</span><b>${esc(money(d.revenue))}</b></div>
         <div class="stat-line"><span>أيام العمل</span><b>${esc(d.days)}</b></div>
-        <div style="display:flex;gap:8px;align-items:center;margin-top:12px">
-          <span class="badge-soft">تقييم ${esc(d.rating)}</span>
+        <div style="display:flex;gap:8px;align-items:center;margin-top:12px;flex-wrap:wrap">
           <span class="badge-soft">${esc(num(d.years))} سنة خبرة</span>
+          <span class="badge-soft">${esc(d.phone)}</span>
         </div>
       </div>`
       )

@@ -1,4 +1,4 @@
-import { doc, esc } from './layout.js';
+import { doc, esc, icon } from './layout.js';
 import { money, num, arDateTime, arWeekday, arClock, arDayMonth } from '../format.js';
 
 function shell({ title, subtitle, body, tabs, user, logout = true }) {
@@ -32,10 +32,10 @@ ${
 }
 
 const TABS = (active, home) => [
-  { href: home, icon: '👤', label: 'حسابي', on: false },
-  { href: home, icon: '🔔', label: 'التنبيهات', on: false },
-  { href: home, icon: '📋', label: 'المواعيد', on: active === 'list' },
-  { href: home, icon: '🏠', label: 'الرئيسية', on: active === 'home' },
+  { href: home, icon: icon('user', 23), label: 'حسابي', on: false },
+  { href: home, icon: icon('bell', 23), label: 'التنبيهات', on: false },
+  { href: home, icon: icon('clipboard', 23), label: 'المواعيد', on: active === 'list' },
+  { href: home, icon: icon('home', 23), label: 'الرئيسية', on: active === 'home' },
 ];
 
 export function doctorAppPage({ user, portal, act = '', flash = '', error = '' }) {

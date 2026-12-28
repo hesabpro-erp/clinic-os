@@ -62,6 +62,7 @@ export function featuredToday() {
       title: d.name,
       sub: `${d.specialty} ${first ? first.time : '—'}`,
       time: first ? first.time : '',
+      img: d.photo,
       href: '/app/doctors',
     });
   }
@@ -76,6 +77,7 @@ export function featuredToday() {
     title: 'عيادة الأسنان',
     sub: dental ? dental.time : '—',
     time: dental ? dental.time : '',
+    img: '/img/clinic-dental.jpg',
     href: '/app/appointments',
   });
   const ready = one("SELECT count(*) AS n FROM lab_tests WHERE status = 'جاهز' AND substr(ready_at,1,10) = ?", day).n;
@@ -85,6 +87,7 @@ export function featuredToday() {
     title: 'المعمل',
     sub: `${ready} نتائج جاهزة`,
     time: '',
+    img: '/img/clinic-lab.jpg',
     href: '/app/lab',
   });
   return cards;

@@ -1,4 +1,4 @@
-import { doc, publicNav, publicFooter, esc } from './layout.js';
+import { doc, publicNav, publicFooter, esc, icon } from './layout.js';
 import { money, num, arDayMonth } from '../format.js';
 
 function bars(series, cls = 'mini-bars') {
@@ -42,7 +42,7 @@ export function landingPage({ kpis, series, featured }) {
           <div class="phone-rows">
             ${featured
               .map(
-                (f) => `<div class="phone-row"><span>${esc(f.title)}</span><span>${esc(f.icon)}</span></div>`
+                (f) => `<div class="phone-row"><span>${esc(f.title)}</span><img class="phone-av" src="${esc(f.img)}" alt="" loading="lazy" /></div>`
               )
               .join('\n            ')}
           </div>
@@ -58,7 +58,7 @@ export function landingPage({ kpis, series, featured }) {
         ${featured
           .map(
             (f) => `<div class="product-card doc-card">
-          <div class="product-thumb">${esc(f.icon)}</div>
+          <div class="product-thumb"><img src="${esc(f.img)}" alt="${esc(f.title)}" loading="lazy" /></div>
           <h4>${esc(f.title)}</h4>
           <div class="sub">${esc(f.sub)}</div>
         </div>`
@@ -74,10 +74,27 @@ export function landingPage({ kpis, series, featured }) {
       <p>من حجز الموعد لحد نتيجة التحليل والفاتورة، الشغل كله ماشي في مكان واحد.</p>
     </div>
     <div class="feature-grid">
-      <div class="feature"><div class="ico">📅</div><h3>مواعيد ودور منظم</h3><p>المريض يحجز من الموقع أو الاستقبال يسجله، والدور بيتوزع على الأطباء لوحده.</p></div>
-      <div class="feature"><div class="ico">🩺</div><h3>زيارة وروشتة</h3><p>الطبيب يكتب التشخيص والروشتة من الموبايل، وتتسجل في ملف المريض فورًا.</p></div>
-      <div class="feature"><div class="ico">🔬</div><h3>معمل وتحاليل</h3><p>اطلب التحليل من الزيارة، وتابع النتيجة لحد ما تبقى جاهزة للمريض.</p></div>
-      <div class="feature"><div class="ico">💳</div><h3>فواتير وإيرادات</h3><p>فاتورة لكل زيارة، مدفوع وآجل، وتقرير إيرادات لكل طبيب وكل شهر.</p></div>
+      <div class="feature"><div class="ico">${icon('calendar')}</div><h3>مواعيد ودور منظم</h3><p>المريض يحجز من الموقع أو الاستقبال يسجله، والدور بيتوزع على الأطباء لوحده.</p></div>
+      <div class="feature"><div class="ico">${icon('stethoscope')}</div><h3>زيارة وروشتة</h3><p>الطبيب يكتب التشخيص والروشتة من الموبايل، وتتسجل في ملف المريض فورًا.</p></div>
+      <div class="feature"><div class="ico">${icon('flask')}</div><h3>معمل وتحاليل</h3><p>اطلب التحليل من الزيارة، وتابع النتيجة لحد ما تبقى جاهزة للمريض.</p></div>
+      <div class="feature"><div class="ico">${icon('receipt')}</div><h3>فواتير وإيرادات</h3><p>فاتورة لكل زيارة، مدفوع وآجل، وتقرير إيرادات لكل طبيب وكل شهر.</p></div>
+    </div>
+  </section>
+
+  <section class="photo-strip">
+    <div class="photo-strip-inner">
+      <figure class="photo-tile">
+        <img src="/img/clinic-reception.jpg" alt="استقبال العيادة" loading="lazy" />
+        <figcaption>استقبال يسجل الحضور ويوزع الدور</figcaption>
+      </figure>
+      <figure class="photo-tile">
+        <img src="/img/clinic-dental.jpg" alt="عيادة الأسنان" loading="lazy" />
+        <figcaption>عيادة أسنان مجهزة بغرفة مستقلة</figcaption>
+      </figure>
+      <figure class="photo-tile">
+        <img src="/img/clinic-microscope.jpg" alt="معمل التحاليل" loading="lazy" />
+        <figcaption>معمل بيجهز النتيجة ويرفعها للمريض</figcaption>
+      </figure>
     </div>
   </section>
 

@@ -27,12 +27,12 @@ const USERS = [
 
 // name, specialty, room, phone, icon, fee, rating, years, days
 const DOCTORS = [
-  ['د. أحمد سامي', 'باطنة', 'غرفة 1', '0100 221 4477', '👨‍⚕️', 300, 4.8, 12, 'السبت - الخميس'],
-  ['د. منى عادل', 'أطفال', 'غرفة 2', '0100 553 8812', '👩‍⚕️', 250, 4.9, 9, 'السبت - الأربعاء'],
-  ['د. سارة منير', 'أسنان', 'عيادة الأسنان', '0111 908 3320', '🦷', 400, 4.7, 7, 'الأحد - الخميس'],
-  ['د. طارق عبد الله', 'عظام', 'غرفة 4', '0122 774 5510', '🦴', 350, 4.6, 15, 'السبت - الثلاثاء'],
-  ['د. هالة سمير', 'جلدية', 'غرفة 5', '0109 330 7712', '✨', 280, 4.8, 8, 'الأحد - الخميس'],
-  ['د. يوسف كامل', 'أنف وأذن', 'غرفة 6', '0128 445 9901', '👂', 320, 4.5, 11, 'الاثنين - الخميس'],
+  ['د. أحمد سامي', 'باطنة', 'غرفة 1', '0100 221 4477', '👨‍⚕️', '/img/doc-1.jpg', 300, 4.8, 12, 'السبت - الخميس'],
+  ['د. منى عادل', 'أطفال', 'غرفة 2', '0100 553 8812', '👩‍⚕️', '/img/doc-2.jpg', 250, 4.9, 9, 'السبت - الأربعاء'],
+  ['د. سارة منير', 'أسنان', 'عيادة الأسنان', '0111 908 3320', '🦷', '/img/doc-3.jpg', 400, 4.7, 7, 'الأحد - الخميس'],
+  ['د. طارق عبد الله', 'عظام', 'غرفة 4', '0122 774 5510', '🦴', '/img/doc-4.jpg', 350, 4.6, 15, 'السبت - الثلاثاء'],
+  ['د. هالة سمير', 'جلدية', 'غرفة 5', '0109 330 7712', '✨', '/img/doc-5.jpg', 280, 4.8, 8, 'الأحد - الخميس'],
+  ['د. يوسف كامل', 'أنف وأذن', 'غرفة 6', '0128 445 9901', '👂', '/img/doc-6.jpg', 320, 4.5, 11, 'الاثنين - الخميس'],
 ];
 
 // 30 patients: name, phone, gender, birth year, city, blood, note
@@ -130,7 +130,7 @@ export function seed() {
   }
 
   const insDoctor = db.prepare(
-    'INSERT INTO doctors (name, specialty, room, phone, icon, fee, rating, years, days) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)'
+    'INSERT INTO doctors (name, specialty, room, phone, icon, photo, fee, rating, years, days) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)'
   );
   for (const d of DOCTORS) insDoctor.run(...d);
 
@@ -169,7 +169,7 @@ export function seed() {
       perDoctor[doctorId] = (perDoctor[doctorId] || 0) + 1;
       const slot = SLOTS[(perDoctor[doctorId] * 3 + d) % SLOTS.length];
       const patientId = ((i * 7 + d * 3) % PATIENTS.length) + 1;
-      pastRows.push({ day, slot, doctorId, patientId, fee: DOCTORS[doctorId - 1][5], queue: perDoctor[doctorId], kind: KINDS[i % 3] });
+      pastRows.push({ day, slot, doctorId, patientId, fee: DOCTORS[doctorId - 1][6], queue: perDoctor[doctorId], kind: KINDS[i % 3] });
     }
   }
   const missEvery = pastRows.length / 28;
@@ -211,7 +211,7 @@ export function seed() {
   const todayQueue = {};
   todayPlan.forEach((row, i) => {
     todayQueue[row.doctor] = (todayQueue[row.doctor] || 0) + 1;
-    const fee = DOCTORS[row.doctor - 1][5];
+    const fee = DOCTORS[row.doctor - 1][6];
     const status = todayStatus(i);
     const created = new Date(`${today}T${row.time}:00`);
     const res = insAppt.run(row.patient, row.doctor, today, row.time, row.kind, status, todayQueue[row.doctor], fee, '', created.toISOString());
@@ -239,7 +239,7 @@ export function seed() {
   for (let i = 0; i < 9; i++) {
     const doctorId = (i % 6) + 1;
     const slot = SLOTS[(i * 4 + 11) % SLOTS.length];
-    insAppt.run(((i * 5) % PATIENTS.length) + 2, doctorId, tomorrow, slot, KINDS[i % 3], 'مؤكد', i + 1, DOCTORS[doctorId - 1][5], '', new Date(`${tomorrow}T${slot}:00`).toISOString());
+    insAppt.run(((i * 5) % PATIENTS.length) + 2, doctorId, tomorrow, slot, KINDS[i % 3], 'مؤكد', i + 1, DOCTORS[doctorId - 1][6], '', new Date(`${tomorrow}T${slot}:00`).toISOString());
   }
   const thursday = isoDay(nextWeekdayIndex(4));
   insAppt.run(1, 3, thursday, '18:00', 'متابعة', 'مؤكد', 4, 400, 'متابعة حشو ضرس', new Date(`${thursday}T18:00:00`).toISOString());

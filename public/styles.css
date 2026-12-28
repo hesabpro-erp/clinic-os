@@ -1828,3 +1828,425 @@ table.data tbody tr:hover {
     font-size: 12px;
   }
 }
+
+/* ================= Design system: palette, scale, photography ================= */
+
+:root {
+  --teal-900: #06302c;
+  --teal-800: #0a4a43;
+  --teal-700: #0b5a50;
+  --teal-600: #0e6b5f;
+  --teal-500: #158a7c;
+  --teal-100: #d5ebe7;
+  --teal-50: #eef7f5;
+
+  --blue-700: #1d4ed8;
+  --blue-600: #2563eb;
+  --blue-500: #3b82f6;
+  --blue-50: #eef4ff;
+
+  --ink-900: #0a1f24;
+  --ink-700: #22343a;
+  --ink-500: #5b6d74;
+
+  --s1: 4px;
+  --s2: 8px;
+  --s3: 12px;
+  --s4: 16px;
+  --s5: 24px;
+  --s6: 32px;
+  --s7: 48px;
+  --s8: 64px;
+
+  --r-sm: 10px;
+  --r-md: 14px;
+  --r-lg: 20px;
+  --r-xl: 26px;
+
+  --bg: #f4f7f8;
+  --ink: var(--ink-900);
+  --muted: var(--ink-500);
+  --line: #e1e8ea;
+  --navy: var(--teal-700);
+  --green: var(--blue-600);
+  --green-dark: var(--blue-700);
+  --green-soft: var(--blue-50);
+  --radius: var(--r-lg);
+  --shadow: 0 1px 2px rgba(10, 31, 36, 0.04), 0 12px 32px -20px rgba(10, 31, 36, 0.4);
+}
+
+body {
+  color: var(--ink-900);
+  line-height: 1.65;
+}
+
+h1,
+h2,
+h3,
+h4 {
+  letter-spacing: -0.015em;
+}
+
+/* ---- hero photography ---- */
+.hero {
+  background-image: linear-gradient(
+      270deg,
+      rgba(6, 45, 41, 0.95) 0%,
+      rgba(7, 50, 46, 0.88) 26%,
+      rgba(13, 58, 96, 0.66) 58%,
+      rgba(23, 78, 143, 0.46) 100%
+    ),
+    url('/img/hero-clinic.jpg');
+  background-size: cover, cover;
+  background-position: center, center 22%;
+  background-repeat: no-repeat, no-repeat;
+}
+
+.hero-copy h1 {
+  font-size: 46px;
+  letter-spacing: -0.025em;
+}
+
+.hero-copy p {
+  color: #d7e3ea;
+}
+
+/* ---- photo cards ---- */
+.product-thumb {
+  height: 148px;
+  padding: 0;
+  background: #eef2f5;
+  overflow: hidden;
+  display: block;
+}
+
+.product-thumb img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center 22%;
+  display: block;
+  transition: transform 0.5s ease;
+}
+
+.product-card {
+  transition: box-shadow 0.25s ease, transform 0.25s ease;
+}
+
+.product-card:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 18px 40px -26px rgba(10, 31, 36, 0.55);
+}
+
+.product-card:hover .product-thumb img {
+  transform: scale(1.05);
+}
+
+.product-card h4 {
+  font-size: 15.5px;
+  margin-top: 12px;
+}
+
+.doc-card .sub {
+  font-size: 12.5px;
+  color: var(--ink-500);
+  margin-top: 2px;
+  padding-bottom: 4px;
+}
+
+.thumb-av {
+  width: 36px;
+  height: 36px;
+  border-radius: 10px;
+  object-fit: cover;
+  object-position: center 20%;
+  display: block;
+  background: #eef2f5;
+}
+
+.cell-icon .thumb-av {
+  width: 36px;
+  height: 36px;
+}
+
+/* ---- doctor cards (dashboard) ---- */
+.doc-card-lg {
+  padding: 0 0 var(--s4);
+  overflow: hidden;
+}
+
+.doc-photo {
+  height: 196px;
+  overflow: hidden;
+  background: #eef2f5;
+}
+
+.doc-photo img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center 20%;
+  display: block;
+  transition: transform 0.5s ease;
+}
+
+.doc-card-lg:hover .doc-photo img {
+  transform: scale(1.04);
+}
+
+.doc-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--s3);
+  padding: var(--s4) 18px 0;
+}
+
+.doc-card-lg .stat-line {
+  padding: 9px 18px;
+}
+
+.doc-card-lg > div:last-child {
+  padding: 0 18px;
+}
+
+/* ---- photo strip ---- */
+.photo-strip {
+  background: #fff;
+  border-top: 1px solid var(--line);
+  border-bottom: 1px solid var(--line);
+}
+
+.photo-strip-inner {
+  max-width: 1180px;
+  margin: 0 auto;
+  padding: var(--s7) var(--s5);
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: var(--s4);
+}
+
+.photo-tile {
+  margin: 0;
+  border-radius: var(--r-md);
+  overflow: hidden;
+  position: relative;
+  background: #eef2f5;
+}
+
+.photo-tile img {
+  width: 100%;
+  height: 248px;
+  object-fit: cover;
+  display: block;
+}
+
+.photo-tile figcaption {
+  position: absolute;
+  inset-inline: 0;
+  bottom: 0;
+  padding: 30px var(--s4) var(--s3);
+  color: #fff;
+  font-size: 13.5px;
+  font-weight: 600;
+  background: linear-gradient(to top, rgba(6, 36, 33, 0.94), rgba(6, 36, 33, 0.55) 55%, rgba(6, 36, 33, 0));
+}
+
+/* ---- auth side photo ---- */
+.auth-side.has-photo {
+  background-image: linear-gradient(200deg, rgba(9, 74, 67, 0.94), rgba(23, 78, 143, 0.9)),
+    url('/img/clinic-consult.jpg');
+  background-size: cover, cover;
+  background-position: center, center 28%;
+  background-repeat: no-repeat, no-repeat;
+}
+
+/* ---- type + spacing polish ---- */
+.section {
+  padding: var(--s8) var(--s5);
+}
+
+.section-head h2 {
+  font-size: 31px;
+  letter-spacing: -0.025em;
+}
+
+.section-head p {
+  font-size: 15.5px;
+}
+
+.kpi {
+  padding: var(--s5);
+}
+
+.kpi .v {
+  font-size: 28px;
+  letter-spacing: -0.02em;
+}
+
+.card {
+  padding: var(--s5);
+}
+
+.content {
+  padding: var(--s5) 26px var(--s7);
+  gap: var(--s5);
+}
+
+.kpi-grid {
+  gap: var(--s5);
+}
+
+.card-head {
+  margin-bottom: var(--s4);
+}
+
+.card-head h3 {
+  font-size: 16.5px;
+}
+
+.side-nav a {
+  font-size: 15px;
+  padding: 10px 14px;
+}
+
+.topbar h1 {
+  font-size: 21px;
+  letter-spacing: -0.02em;
+}
+
+.feature {
+  padding: var(--s5);
+}
+
+.feature h3 {
+  font-size: 17px;
+  margin-bottom: var(--s1);
+}
+
+@media (max-width: 1080px) {
+  .photo-strip-inner {
+    grid-template-columns: 1fr 1fr;
+  }
+  .photo-tile img {
+    height: 220px;
+  }
+  .hero-copy h1 {
+    font-size: 38px;
+  }
+}
+
+@media (max-width: 760px) {
+  .photo-strip-inner {
+    grid-template-columns: 1fr;
+    padding: var(--s6) var(--s4);
+    gap: var(--s3);
+  }
+  .photo-tile img {
+    height: 200px;
+  }
+  .hero-copy h1 {
+    font-size: 30px;
+  }
+  .section {
+    padding: var(--s6) var(--s4);
+  }
+  .doc-photo {
+    height: 240px;
+  }
+}
+
+/* ---- icon chips ---- */
+.feature .ico {
+  background: var(--teal-50);
+  color: var(--teal-600);
+}
+
+.feature .ico svg {
+  width: 22px;
+  height: 22px;
+}
+
+.phone-av {
+  width: 26px;
+  height: 26px;
+  border-radius: 8px;
+  object-fit: cover;
+  object-position: center 20%;
+  display: block;
+}
+
+.m-tabs a {
+  display: grid;
+  place-items: center;
+  opacity: 1;
+  color: #a3b1b8;
+}
+
+.m-tabs a.on {
+  color: var(--teal-600);
+}
+
+.m-tabs a svg {
+  display: block;
+}
+
+/* ---- overflow guards ---- */
+.main,
+.content > *,
+.kpi-grid > *,
+.grid-2 > *,
+.grid-3 > *,
+.two-col > *,
+.split-2-1 > *,
+.card {
+  min-width: 0;
+}
+
+.card-head {
+  flex-wrap: wrap;
+}
+
+table.data {
+  min-width: 840px;
+}
+
+.table-wrap {
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+}
+
+.inline-form {
+  max-width: 100%;
+}
+
+.inline-form .field input {
+  min-width: 0;
+}
+
+/* keep the hero phone inside the content column on wide screens */
+.hero-phone {
+  inset-inline-end: max(46px, calc((100vw - 1180px) / 2 + 24px));
+}
+
+@media (max-width: 760px) {
+  table.data {
+    min-width: 640px;
+  }
+  .kpi {
+    padding: var(--s4) var(--s4);
+  }
+  .card {
+    padding: var(--s4);
+  }
+  .content {
+    padding: var(--s4) var(--s4) var(--s6);
+    gap: var(--s4);
+  }
+  .kpi .v {
+    font-size: 25px;
+  }
+  .hero {
+    background-position: center, center 30%;
+  }
+}
