@@ -73,7 +73,7 @@ export function featuredToday() {
   );
   cards.push({
     kind: 'room',
-    icon: '🦷',
+    icon: 'tooth',
     title: 'عيادة الأسنان',
     sub: dental ? dental.time : '—',
     time: dental ? dental.time : '',
@@ -83,7 +83,7 @@ export function featuredToday() {
   const ready = one("SELECT count(*) AS n FROM lab_tests WHERE status = 'جاهز' AND substr(ready_at,1,10) = ?", day).n;
   cards.push({
     kind: 'lab',
-    icon: '🔬',
+    icon: 'flask',
     title: 'المعمل',
     sub: `${ready} نتائج جاهزة`,
     time: '',

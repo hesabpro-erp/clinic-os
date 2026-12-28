@@ -1,4 +1,4 @@
-import { adminShell, esc } from './layout.js';
+import { adminShell, esc, icon } from './layout.js';
 import { money, num, arDateTime, arDayMonth, arWeekday, arClock, ageFromYear, todayIso } from '../format.js';
 
 const GREEN = ['مكتمل', 'جاهز', 'مدفوعة', 'تم الرد'];
@@ -476,7 +476,7 @@ export function reportsPage({ user, series, byDoctor, diagnoses, paymentMix, att
         .map(
           (d) => `<div style="padding:10px 0;border-bottom:1px solid #f1f5f9">
           <div style="display:flex;justify-content:space-between;font-size:14px">
-            <span>${esc(d.icon)} ${esc(d.name)} <span class="cell-muted">· ${esc(num(d.visits))} زيارة</span></span>
+            <span class="cell-icon"><span class="emoji">${icon(d.icon, 17)}</span>${esc(d.name)} <span class="cell-muted">· ${esc(num(d.visits))} زيارة</span></span>
             <b>${esc(money(d.revenue))}</b>
           </div>
           <div class="progress" style="margin-top:7px"><i style="width:${Math.round((d.revenue / maxRevenue) * 100)}%"></i></div>

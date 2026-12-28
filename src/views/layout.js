@@ -42,6 +42,11 @@ const ICONS = {
   clock: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
   pin: '<path d="M12 21s7-5.6 7-11a7 7 0 1 0-14 0c0 5.4 7 11 7 11z"/><circle cx="12" cy="10" r="2.5"/>',
   check: '<path d="M4 12l5 5L20 6"/>',
+  tooth: '<path d="M12 3c2.2 0 3.4 1.1 4.6 1.1 1.4 0 2.4.9 2.4 2.9 0 2.6-1 4-1.6 6.6-.4 1.9-.6 3.6-1 4.8-.3.9-.9 1.4-1.6 1.4-1 0-1.3-.9-1.5-2.4-.2-1.6-.5-3-1.3-3s-1.1 1.4-1.3 3c-.2 1.5-.5 2.4-1.5 2.4-.7 0-1.3-.5-1.6-1.4-.4-1.2-.6-2.9-1-4.8C6.6 11 5.6 9.6 5.6 7c0-2 1-2.9 2.4-2.9C9.2 4.1 9.8 3 12 3z"/>',
+  bone: '<path d="M7 17l10-10"/><path d="M8.5 5.5a2.5 2.5 0 1 0-3 3 2.5 2.5 0 1 0 3 3"/><path d="M15.5 18.5a2.5 2.5 0 1 0 3-3 2.5 2.5 0 1 0-3-3"/>',
+  ear: '<path d="M7 8a5 5 0 0 1 10 0c0 2.5-1.6 3.4-2.8 4.4-1 .9-1.7 1.6-1.7 3.1a2.5 2.5 0 0 1-5 0"/><path d="M11 8a1.5 1.5 0 0 1 3 0"/>',
+  sparkle: '<path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z"/><path d="M18 16l.9 2.1 2.1.9-2.1.9L18 22l-.9-2.1-2.1-.9 2.1-.9z"/>',
+  pill: '<rect x="3" y="9" width="18" height="6" rx="3" transform="rotate(-45 12 12)"/><path d="M9 15l6-6"/>',
 };
 
 export function icon(name, size = 22) {
@@ -135,9 +140,9 @@ export function adminShell({ user, title, active, content, flash = '', error = '
   <div class="main">
     <header class="topbar">
       <h1>${esc(title)}</h1>
-      <button class="icon-btn" type="button" title="التنبيهات">🔔<span class="dot">3</span></button>
+      <button class="icon-btn" type="button" title="التنبيهات">${icon('bell', 18)}<span class="dot">3</span></button>
       <span class="lang-pill">${globeIcon()}<span>عربي | EN</span></span>
-      <span class="user-chip"><span class="avatar">👤</span>${esc(user.job_title)}</span>
+      <span class="user-chip"><span class="avatar">${icon('user', 15)}</span>${esc(user.job_title)}</span>
     </header>
     <div class="content">
       ${flash ? `<div class="alert alert-ok">${esc(flash)}</div>` : ''}
