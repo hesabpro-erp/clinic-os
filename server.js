@@ -1,0 +1,562 @@
+import http from 'node:http';
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { one, all, run, getSetting, isSeeded } from './src/db.js';
+import { seed } from './src/seed.js';
+import { verifyPassword, signSession, readSession } from './src/auth.js';
+import * as q from './src/queries.js';
+import { landingPage } from './src/views/landing.js';
+import { loginPage } from './src/views/login.js';
+import { doc } from './src/views/layout.js';
+import * as admin from './src/views/admin.js';
+import { doctorAppPage, patientAppPage } from './src/views/mobile.js';
+import { todayIso } from './src/format.js';
+
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
+const PUBLIC_DIR = path.join(__dirname, 'public');
+const PORT = Number(process.env.PORT || 3000);
+
+if (!isSeeded()) {
+  seed();
+  console.log('seeded demo database');
+}
+
+const MIME = {
+  '.css': 'text/css; charset=utf-8',
+  '.js': 'text/javascript; charset=utf-8',
+  '.svg': 'image/svg+xml',
+  '.woff2': 'font/woff2',
+  '.png': 'image/png',
+  '.ico': 'image/x-icon',
+  '.json': 'application/json; charset=utf-8',
+};
+
+function parseCookies(header = '') {
+  const out = {};
+  for (const part of header.split(';')) {
+    const idx = part.indexOf('=');
+    if (idx > -1) out[part.slice(0, idx).trim()] = decodeURIComponent(part.slice(idx + 1).trim());
+  }
+  return out;
+}
+
+function currentUser(req) {
+  const token = parseCookies(req.headers.cookie || '').co_session;
+  const session = readSession(token);
+  if (!session) return null;
+  return one('SELECT * FROM users WHERE id = ?', session.uid) || null;
+}
+
+function readBody(req) {
+  return new Promise((resolve, reject) => {
+    let raw = '';
+    req.on('data', (chunk) => {
+      raw += chunk;
+      if (raw.length > 1e6) req.destroy();
+    });
+    req.on('end', () => resolve(new URLSearchParams(raw)));
+    req.on('error', reject);
+  });
+}
+
+function redirect(res, location, headers = {}) {
+  res.writeHead(302, { Location: location, ...headers });
+  res.end();
+}
+
+function sendHtml(res, html, status = 200) {
+  res.writeHead(status, { 'Content-Type': 'text/html; charset=utf-8' });
+  res.end(html);
+}
+
+function serveStatic(req, res, pathname) {
+  const rel = pathname.replace(/^\/+/, '');
+  const file = path.join(PUBLIC_DIR, rel);
+  if (!file.startsWith(PUBLIC_DIR) || !fs.existsSync(file) || fs.statSync(file).isDirectory()) return false;
+  const ext = path.extname(file);
+  const body = fs.readFileSync(file);
+  res.writeHead(200, {
+    'Content-Type': MIME[ext] || 'application/octet-stream',
+    'Cache-Control': ext === '.woff2' ? 'public, max-age=31536000, immutable' : 'public, max-age=60',
+    'Content-Length': body.length,
+  });
+  res.end(body);
+  return true;
+}
+
+function homeFor(user) {
+  if (!user) return '/login';
+  if (user.role === 'staff') return '/m/doctor';
+  if (user.role === 'patient') return '/m/patient';
+  return '/app';
+}
+
+function setSession(res, user) {
+  const token = signSession({ uid: user.id, exp: Date.now() + 1000 * 60 * 60 * 24 * 7 });
+  return `co_session=${token}; Path=/; HttpOnly; SameSite=Lax; Max-Age=${60 * 60 * 24 * 7}`;
+}
+
+function nextInvoiceNo() {
+  const n = one('SELECT coalesce(max(id),0) AS m FROM invoices').m;
+  return `INV-${1000 + n + 1}`;
+}
+
+function nextQueue(doctorId, day) {
+  const n = one('SELECT coalesce(max(queue_no),0) AS m FROM appointments WHERE doctor_id = ? AND day = ?', doctorId, day).m;
+  return n + 1;
+}
+
+function completeVisit({ appointmentId, diagnosis, prescription }) {
+  const appt = one('SELECT * FROM appointments WHERE id = ?', appointmentId);
+  if (!appt) return { ok: false, error: 'الموعد غير موجود' };
+  if (!diagnosis || !prescription) return { ok: false, error: 'اكتب التشخيص والوصفة' };
+  const now = new Date().toISOString();
+  const v = run(
+    'INSERT INTO visits (appointment_id, patient_id, doctor_id, diagnosis, prescription, note, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)',
+    appt.id,
+    appt.patient_id,
+    appt.doctor_id,
+    diagnosis,
+    prescription,
+    '',
+    now
+  );
+  const visitId = Number(v.lastInsertRowid);
+  run(
+    'INSERT INTO invoices (invoice_no, patient_id, visit_id, total, paid, status, method, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)',
+    nextInvoiceNo(),
+    appt.patient_id,
+    visitId,
+    appt.fee,
+    0,
+    'غير مدفوعة',
+    'آجل',
+    now
+  );
+  run("UPDATE appointments SET status = 'مكتمل' WHERE id = ?", appt.id);
+  const patient = one('SELECT name FROM patients WHERE id = ?', appt.patient_id);
+  return { ok: true, patient: patient.name };
+}
+
+const server = http.createServer(async (req, res) => {
+  const url = new URL(req.url, `http://${req.headers.host || 'localhost'}`);
+  const pathname = decodeURIComponent(url.pathname);
+  const msg = url.searchParams.get('msg') || '';
+  const err = url.searchParams.get('err') || '';
+
+  if (pathname === '/api/health') {
+    res.writeHead(200, { 'Content-Type': 'application/json' });
+    res.end(JSON.stringify({ ok: true, appointments: one('SELECT count(*) AS n FROM appointments').n }));
+    return;
+  }
+
+  if (serveStatic(req, res, pathname)) return;
+
+  const user = currentUser(req);
+
+  try {
+    if (pathname === '/' && req.method === 'GET') {
+      sendHtml(
+        res,
+        landingPage({ kpis: q.todayKpis(), series: q.dailySeries(14), featured: q.featuredToday() })
+      );
+      return;
+    }
+
+    if (pathname === '/login' && req.method === 'GET') {
+      if (user) return redirect(res, homeFor(user));
+      sendHtml(res, loginPage({ kpis: q.todayKpis(), next: url.searchParams.get('next') || '' }));
+      return;
+    }
+
+    if (pathname === '/login' && req.method === 'POST') {
+      const body = await readBody(req);
+      const email = String(body.get('email') || '').trim().toLowerCase();
+      const password = String(body.get('password') || '');
+      const found = one('SELECT * FROM users WHERE lower(email) = ?', email);
+      if (!found || !verifyPassword(password, found.password_hash)) {
+        sendHtml(res, loginPage({ error: 'البريد الإلكتروني أو كلمة المرور غير صحيحة', kpis: q.todayKpis() }), 401);
+        return;
+      }
+      const target = body.get('next') || homeFor(found);
+      redirect(res, target, { 'Set-Cookie': setSession(res, found) });
+      return;
+    }
+
+    if (pathname.startsWith('/login/demo/') && req.method === 'GET') {
+      if (process.env.DISABLE_QUICK_LOGIN === '1') return redirect(res, '/login');
+      const role = pathname.split('/').pop();
+      const target = one('SELECT * FROM users WHERE role = ?', role);
+      if (!target) return redirect(res, '/login');
+      redirect(res, homeFor(target), { 'Set-Cookie': setSession(res, target) });
+      return;
+    }
+
+    if (pathname === '/logout') {
+      redirect(res, '/', { 'Set-Cookie': 'co_session=; Path=/; HttpOnly; Max-Age=0' });
+      return;
+    }
+
+    // ---------------- Clinic dashboard ----------------
+    if (pathname.startsWith('/app')) {
+      if (!user) return redirect(res, `/login?next=${encodeURIComponent(pathname)}`);
+      if (user.role !== 'admin') return redirect(res, homeFor(user));
+
+      if (pathname === '/app') {
+        sendHtml(
+          res,
+          admin.dashboardPage({
+            user,
+            kpis: q.todayKpis(),
+            series: q.dailySeries(14),
+            featured: q.featuredToday(),
+            flash: msg,
+          })
+        );
+        return;
+      }
+
+      if (pathname === '/app/patients') {
+        sendHtml(
+          res,
+          admin.patientsPage({
+            user,
+            patients: q.patientsList(),
+            stats: q.patientStats(),
+            query: url.searchParams.get('q') || '',
+            flash: msg,
+          })
+        );
+        return;
+      }
+
+      if (pathname === '/app/patients/new' && req.method === 'POST') {
+        const body = await readBody(req);
+        const name = String(body.get('name') || '').trim();
+        const phone = String(body.get('phone') || '').trim();
+        if (!name || !phone) {
+          redirect(res, `/app/patients?err=${encodeURIComponent('الاسم والتليفون مطلوبين')}`);
+          return;
+        }
+        run(
+          'INSERT INTO patients (name, phone, gender, birth_year, city, blood, notes, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)',
+          name,
+          phone,
+          body.get('gender') === 'ذكر' ? 'ذكر' : 'أنثى',
+          Number(body.get('birth_year') || 1995),
+          String(body.get('city') || 'أسيوط'),
+          String(body.get('blood') || 'O+'),
+          String(body.get('notes') || ''),
+          new Date().toISOString()
+        );
+        redirect(res, `/app/patients?msg=${encodeURIComponent(`تم إضافة ${name} لملفات المرضى`)}`);
+        return;
+      }
+
+      if (pathname === '/app/appointments') {
+        const day = url.searchParams.get('day') || todayIso();
+        sendHtml(
+          res,
+          admin.appointmentsPage({
+            user,
+            rows: q.appointmentsFor(day),
+            stats: q.appointmentStats(),
+            day,
+            flash: msg,
+          })
+        );
+        return;
+      }
+
+      if (pathname === '/app/appointments/status' && req.method === 'POST') {
+        const body = await readBody(req);
+        const status = String(body.get('status') || '');
+        if (!['مؤكد', 'في الانتظار', 'مكتمل', 'ملغي', 'لم يحضر'].includes(status)) {
+          redirect(res, '/app/appointments');
+          return;
+        }
+        run('UPDATE appointments SET status = ? WHERE id = ?', status, Number(body.get('id')));
+        redirect(res, `/app/appointments?msg=${encodeURIComponent(`تم تحديث حالة الموعد إلى ${status}`)}`);
+        return;
+      }
+
+      if (pathname === '/app/reception') {
+        sendHtml(
+          res,
+          admin.receptionPage({
+            user,
+            queue: q.waitingQueue(),
+            stats: q.appointmentStats(),
+            patients: q.patientsList(),
+            doctors: q.doctorsList(),
+            flash: msg,
+            error: err,
+          })
+        );
+        return;
+      }
+
+      if (pathname === '/app/reception/book' && req.method === 'POST') {
+        const body = await readBody(req);
+        const doctorId = Number(body.get('doctor_id'));
+        const patientId = Number(body.get('patient_id'));
+        const time = String(body.get('time') || '17:00');
+        const doctor = one('SELECT * FROM doctors WHERE id = ?', doctorId);
+        if (!doctor || !patientId) {
+          redirect(res, `/app/reception?err=${encodeURIComponent('اختر المريض والطبيب')}`);
+          return;
+        }
+        const day = todayIso();
+        run(
+          'INSERT INTO appointments (patient_id, doctor_id, day, time, kind, status, queue_no, fee, note, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
+          patientId,
+          doctorId,
+          day,
+          time,
+          String(body.get('kind') || 'كشف'),
+          'مؤكد',
+          nextQueue(doctorId, day),
+          doctor.fee,
+          '',
+          new Date().toISOString()
+        );
+        const patient = one('SELECT name FROM patients WHERE id = ?', patientId);
+        redirect(res, `/app/reception?msg=${encodeURIComponent(`تم حجز موعد لـ ${patient.name} الساعة ${time} مع ${doctor.name}`)}`);
+        return;
+      }
+
+      if (pathname === '/app/visits') {
+        sendHtml(
+          res,
+          admin.visitsPage({
+            user,
+            visits: { rows: q.visitsList(20), total: one('SELECT count(*) AS n FROM visits').n },
+            queue: q.waitingQueue(),
+            todayCount: q.visitsToday(),
+            flash: msg,
+            error: err,
+          })
+        );
+        return;
+      }
+
+      if (pathname === '/app/visits/new' && req.method === 'POST') {
+        const body = await readBody(req);
+        const result = completeVisit({
+          appointmentId: Number(body.get('appointment_id')),
+          diagnosis: String(body.get('diagnosis') || '').trim(),
+          prescription: String(body.get('prescription') || '').trim(),
+        });
+        redirect(
+          res,
+          result.ok
+            ? `/app/visits?msg=${encodeURIComponent(`تم حفظ زيارة ${result.patient} وإصدار الفاتورة`)}`
+            : `/app/visits?err=${encodeURIComponent(result.error)}`
+        );
+        return;
+      }
+
+      if (pathname === '/app/doctors') {
+        sendHtml(res, admin.doctorsPage({ user, doctors: q.doctorsList(), stats: q.doctorStats(), flash: msg }));
+        return;
+      }
+
+      if (pathname === '/app/invoices') {
+        sendHtml(res, admin.invoicesPage({ user, invoices: q.invoicesList(40), summary: q.invoiceSummary(), flash: msg }));
+        return;
+      }
+
+      if (pathname === '/app/lab') {
+        sendHtml(res, admin.labPage({ user, tests: q.labList(30), summary: q.labSummary(), flash: msg }));
+        return;
+      }
+
+      if (pathname === '/app/lab/ready' && req.method === 'POST') {
+        const body = await readBody(req);
+        const id = Number(body.get('id'));
+        const test = one('SELECT * FROM lab_tests WHERE id = ?', id);
+        if (test) {
+          run(
+            "UPDATE lab_tests SET status = 'جاهز', result = ?, ready_at = ? WHERE id = ?",
+            `تم رفع نتيجة ${test.test} — ضمن المعدل الطبيعي`,
+            new Date().toISOString(),
+            id
+          );
+        }
+        redirect(res, `/app/lab?msg=${encodeURIComponent('تم تحديث حالة التحليل إلى جاهز')}`);
+        return;
+      }
+
+      if (pathname === '/app/messages') {
+        sendHtml(res, admin.messagesPage({ user, messages: q.messagesList(12), summary: q.messageSummary(), flash: msg }));
+        return;
+      }
+
+      if (pathname === '/app/messages/reply' && req.method === 'POST') {
+        const body = await readBody(req);
+        run("UPDATE messages SET status = 'تم الرد' WHERE id = ?", Number(body.get('id')));
+        redirect(res, `/app/messages?msg=${encodeURIComponent('تم تسجيل الرد على الرسالة')}`);
+        return;
+      }
+
+      if (pathname === '/app/reports') {
+        sendHtml(
+          res,
+          admin.reportsPage({
+            user,
+            series: q.dailySeries(14),
+            byDoctor: q.revenueByDoctor(),
+            diagnoses: q.topDiagnoses(6),
+            paymentMix: q.paymentMix(),
+            attendance: q.attendanceStats(),
+            kpis: q.todayKpis(),
+          })
+        );
+        return;
+      }
+
+      if (pathname === '/app/settings' && req.method === 'GET') {
+        sendHtml(res, admin.settingsPage({ user, settings: q.settingsAll(), users: q.usersList(), flash: msg }));
+        return;
+      }
+
+      if (pathname === '/app/settings' && req.method === 'POST') {
+        const body = await readBody(req);
+        for (const key of ['clinic_name', 'phone', 'address', 'hours', 'visit_fee', 'sms_sender']) {
+          const value = String(body.get(key) || '').trim();
+          if (value) {
+            run('INSERT INTO settings (key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value', key, value);
+          }
+        }
+        redirect(res, `/app/settings?msg=${encodeURIComponent('تم حفظ إعدادات العيادة')}`);
+        return;
+      }
+
+      sendHtml(res, doc({ title: 'غير موجود', body: '<p style="padding:40px">الصفحة غير موجودة</p>' }), 404);
+      return;
+    }
+
+    // ---------------- Doctor app ----------------
+    if (pathname === '/m/doctor') {
+      if (!user) return redirect(res, '/login?next=/m/doctor');
+      if (!['admin', 'staff'].includes(user.role)) return redirect(res, homeFor(user));
+      const portal = q.doctorPortal(user.doctor_id || 1);
+      sendHtml(
+        res,
+        doctorAppPage({
+          user,
+          portal,
+          act: url.searchParams.get('act') || '',
+          flash: msg,
+          error: err,
+        })
+      );
+      return;
+    }
+
+    if (pathname === '/m/doctor/visit' && req.method === 'POST') {
+      if (!user) return redirect(res, '/login');
+      if (!['admin', 'staff'].includes(user.role)) return redirect(res, homeFor(user));
+      const body = await readBody(req);
+      const result = completeVisit({
+        appointmentId: Number(body.get('appointment_id')),
+        diagnosis: String(body.get('diagnosis') || '').trim(),
+        prescription: String(body.get('prescription') || '').trim(),
+      });
+      redirect(
+        res,
+        result.ok
+          ? `/m/doctor?msg=${encodeURIComponent(`تم حفظ زيارة ${result.patient}`)}`
+          : `/m/doctor?act=note&err=${encodeURIComponent(result.error)}`
+      );
+      return;
+    }
+
+    if (pathname === '/m/doctor/lab' && req.method === 'POST') {
+      if (!user) return redirect(res, '/login');
+      if (!['admin', 'staff'].includes(user.role)) return redirect(res, homeFor(user));
+      const body = await readBody(req);
+      const appt = one('SELECT * FROM appointments WHERE id = ?', Number(body.get('appointment_id')));
+      if (!appt) return redirect(res, `/m/doctor?err=${encodeURIComponent('الموعد غير موجود')}`);
+      run(
+        "INSERT INTO lab_tests (patient_id, doctor_id, test, status, result, requested_at) VALUES (?, ?, ?, 'مطلوب', '', ?)",
+        appt.patient_id,
+        appt.doctor_id,
+        String(body.get('test') || 'صورة دم كاملة'),
+        new Date().toISOString()
+      );
+      redirect(res, `/m/doctor?msg=${encodeURIComponent('تم إرسال طلب التحليل للمعمل')}`);
+      return;
+    }
+
+    // ---------------- Patient app ----------------
+    if (pathname === '/m/patient') {
+      if (!user) return redirect(res, '/login?next=/m/patient');
+      if (user.role !== 'patient' || !user.patient_id) return redirect(res, homeFor(user));
+      sendHtml(
+        res,
+        patientAppPage({
+          user,
+          portal: q.patientPortal(user.patient_id),
+          visits: q.patientVisits(user.patient_id, 4),
+          act: url.searchParams.get('act') || '',
+          flash: msg,
+          error: err,
+        })
+      );
+      return;
+    }
+
+    if (pathname === '/m/patient/book' && req.method === 'POST') {
+      if (!user) return redirect(res, '/login');
+      if (user.role !== 'patient' || !user.patient_id) return redirect(res, homeFor(user));
+      const body = await readBody(req);
+      const doctorId = Number(body.get('doctor_id'));
+      const day = String(body.get('day') || todayIso(1));
+      const time = String(body.get('time') || '17:00');
+      const doctor = one('SELECT * FROM doctors WHERE id = ?', doctorId);
+      if (!doctor) return redirect(res, `/m/patient?act=book&err=${encodeURIComponent('اختر طبيب')}`);
+      run(
+        'INSERT INTO appointments (patient_id, doctor_id, day, time, kind, status, queue_no, fee, note, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
+        user.patient_id,
+        doctorId,
+        day,
+        time,
+        'كشف',
+        'مؤكد',
+        nextQueue(doctorId, day),
+        doctor.fee,
+        'حجز من تطبيق المريض',
+        new Date().toISOString()
+      );
+      redirect(res, `/m/patient?msg=${encodeURIComponent(`تم حجز موعد مع ${doctor.name} الساعة ${time}`)}`);
+      return;
+    }
+
+    sendHtml(
+      res,
+      doc({
+        title: 'غير موجود · Clinic OS',
+        body: `<div style="min-height:100vh;display:grid;place-items:center;text-align:center;padding:30px">
+          <div><h1 style="font-size:34px">404</h1><p style="color:#64748b;margin:8px 0 18px">الصفحة غير موجودة</p>
+          <a class="btn" href="/">الرئيسية</a></div></div>`,
+      }),
+      404
+    );
+  } catch (error) {
+    console.error(error);
+    sendHtml(
+      res,
+      doc({
+        title: 'خطأ',
+        body: `<div style="padding:40px"><h1>حدث خطأ</h1><p style="color:#64748b">${String(error.message)}</p><a class="btn" href="/">الرئيسية</a></div>`,
+      }),
+      500
+    );
+  }
+});
+
+server.listen(PORT, () => {
+  console.log(`Clinic OS running on http://localhost:${PORT}`);
+});

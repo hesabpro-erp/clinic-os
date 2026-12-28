@@ -1,0 +1,16 @@
+{
+  "name": "clinic-os",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Clinic OS - Arabic (RTL) clinic management system: landing page, clinic dashboard, doctor app and patient app. Node.js + SQLite, zero dependencies.",
+  "type": "module",
+  "engines": { "node": ">=22.5" },
+  "scripts": {
+    "start": "node server.js",
+    "dev": "node --watch server.js",
+    "seed": "node src/seed.js",
+    "reset": "rm -f data/clinic.db data/clinic.db-* && node src/seed.js"
+  },
+  "keywords": ["clinic", "arabic", "rtl", "appointments", "emr", "sqlite", "dashboard"],
+  "license": "MIT"
+}
