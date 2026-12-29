@@ -625,7 +625,8 @@ export function confirmDeletePage({ user, kind, row }) {
   <div class="card" style="max-width:560px;margin:40px auto">
     <div class="card-head"><h3>تأكيد الحذف</h3></div>
     <div class="card-body">
-      <p style="font-size:15px;margin-bottom:6px">هتحذف ${isUser ? 'المستخدم' : 'ملف المريض'} <b>${esc(label)}</b>؟</p>
+      <p style="font-size:15px;margin-bottom:6px">${isUser ? 'حذف حساب المستخدم نهائيًا؟' : 'حذف ملف المريض نهائيًا؟'}</p>
+      <p style="font-size:15px;margin-bottom:6px"><b>${esc(label)}</b></p>
       <p class="cell-muted" style="margin-bottom:16px">${esc(detail)}</p>
       <p class="cell-muted" style="margin-bottom:18px">${isUser
         ? 'الحساب هيتقفل فورًا ومش هيقدر يدخل تاني. البيانات المرتبطة بيه مش هتتحذف.'

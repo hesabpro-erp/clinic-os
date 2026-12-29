@@ -144,6 +144,7 @@ export function untranslated(html) {
 
 // Extra patterns for seeded data combinations (time · patient · doctor, room, fee).
 PATTERNS.unshift(
+  [/^هتحذف (المستخدم|ملف المريض) (.+)؟$/, (m, kind, label) => `Delete ${kind === 'المستخدم' ? 'the user' : 'the patient record'} ${tr(label)}?`],
   [/^(\d{1,2}) (يناير|فبراير|مارس|أبريل|مايو|يونيو|يوليو|أغسطس|سبتمبر|أكتوبر|نوفمبر|ديسمبر)$/, (m, d, mon) => `${d} ${MONTH_EN[AR_MONTHS.indexOf(mon)]}`],
   [/^(د\. [\u0600-\u06FF ]+) · ([\u0600-\u06FF ]+) · (\d{1,2}:\d{2})$/, (m, d, sp, t) => `${tr(d)} · ${tr(sp)} · ${t}`],
   [/^(\d{1,2}:\d{2}) · ([\u0600-\u06FF ]+) · (د\. [\u0600-\u06FF ]+)$/, (m, t, n, d) => `${t} · ${tr(n)} · ${tr(d)}`],

@@ -1,5 +1,17 @@
 // English dictionary for Clinic OS. Keys are the exact Arabic strings used in views or data.
 export default {
+  'حذف حساب المستخدم نهائيًا؟': 'Delete this user account permanently?',
+  'حذف ملف المريض نهائيًا؟': 'Delete this patient record permanently?',
+
+  'تأكيد الحذف': 'Confirm delete',
+  'احذف نهائيًا': 'Delete permanently',
+  'إلغاء': 'Cancel',
+  'هتحذف': 'Delete',
+  'المستخدم': 'the user',
+  'ملف المريض': 'the patient record',
+  'الحساب هيتقفل فورًا ومش هيقدر يدخل تاني. البيانات المرتبطة بيه مش هتتحذف.': 'The account is closed immediately and cannot sign in again. Related data is not deleted.',
+  'الملف والمواعيد والزيارات والفواتير المرتبطة بيه هتتحذف نهائيًا. الخطوة دي مش ممكن التراجع عنها.': 'The record, its appointments, visits and invoices are deleted permanently. This cannot be undone.',
+
   'المواعيد المسجلة كل يوم': 'Appointments recorded each day',
   'المواعيد اليومية': 'Daily appointments',
   'الجهة': 'Unit',
