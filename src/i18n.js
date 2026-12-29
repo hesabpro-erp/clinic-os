@@ -28,6 +28,10 @@ const CHANNEL = { 'اتصال': 'Call', 'واتساب': 'WhatsApp', 'الموق�
 const ARW = '[\u0600-\u06FF][\u0600-\u06FF ]*';
 
 export const PATTERNS = [
+  [/^مش ممكن نحذف ملف (.+): عليه (\d+) فاتورة، والفواتير لازم تفضل محفوظة\. استخدم أرشفة الملف بدل الحذف\.$/, (m, name, n) =>
+    `Cannot delete ${tr(name)}: the file has ${n} invoices, and invoices have to be kept. Archive the file instead.`],
+  [/^تم أرشفة ملف (.+) — الفواتير والزيارات محفوظة$/, (m, name) => `Archived ${tr(name)} — invoices and visits are kept.`],
+  [/^تم حذف ملف (.+)$/, (m, name) => `Deleted ${tr(name)}.`],
   [/^(\d+) · (ذكر|أنثى)$/, (m, n, g) => `${n} · ${g === 'ذكر' ? 'Male' : 'Female'}`],
   [/^(\d+) سنة خبرة$/, (m, n) => `${n} years experience`],
   [/^(\d+) (موعد|زيارة|فاتورة|مريض|طلب|رسالة|حساب)$/, (m, n, unit) =>
