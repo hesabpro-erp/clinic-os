@@ -459,4 +459,6 @@ export default {
   'مش ممكن تحذف حسابك الحالي، ولا آخر مدير على النظام.': "You cannot delete the account you are signed in with, or the last manager on the system.",
   'المستخدمون والصلاحيات · Clinic OS': 'Users and permissions · Clinic OS',
   'الوصول': 'Access',
+  'مرضى في الانتظار': 'Patients waiting',
+  'مواعيد': 'Appointments',
 };

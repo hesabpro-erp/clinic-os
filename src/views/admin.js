@@ -604,7 +604,7 @@ export function staffPage({ user, staff, counts, flash, error }) {
         <div class="field"><label for="se">البريد الإلكتروني</label><input id="se" name="email" type="email" required dir="ltr" placeholder="name@clinicos.app" /></div>
         <div class="field"><label for="sp">كلمة المرور</label><input id="sp" name="password" type="text" required minlength="6" dir="ltr" placeholder="6 أحرف على الأقل" /></div>
         <div class="form-grid">
-          <div class="field"><label for="sr">الدور</label>
+          <div class="field"><label for="sr">الصلاحية</label>
             <select id="sr" name="role"><option value="staff">طبيب / فريق</option><option value="admin">مدير العيادة</option><option value="patient">مريض</option></select>
           </div>
           <div class="field"><label for="sj">المسمى</label><input id="sj" name="job_title" placeholder="طبيب باطنة" /></div>
