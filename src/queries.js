@@ -140,7 +140,7 @@ export function patientsList() {
             (SELECT count(*) FROM visits v WHERE v.patient_id = p.id) AS visits,
             (SELECT max(created_at) FROM visits v WHERE v.patient_id = p.id) AS last_visit,
             (SELECT coalesce(sum(total - paid),0) FROM invoices i WHERE i.patient_id = p.id) AS due
-     FROM patients p ORDER BY p.id`
+     FROM patients p ORDER BY p.id DESC`
   );
 }
 
