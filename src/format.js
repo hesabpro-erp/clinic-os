@@ -33,6 +33,28 @@ export function pct(value) {
   return `${nf.format(Number(value || 0))}%`;
 }
 
+
+// Every stored timestamp is UTC. Render it in the clinic's timezone explicitly,
+// never in whatever timezone the host process happens to run in.
+export const TZ = 'Africa/Cairo';
+const TZ_FMT = new Intl.DateTimeFormat('en-GB', {
+  timeZone: TZ, year: 'numeric', month: '2-digit', day: '2-digit',
+  hour: '2-digit', minute: '2-digit', hour12: false, weekday: 'short',
+});
+export function parts(input) {
+  const d = input instanceof Date ? input : new Date(input);
+  const out = { y: 0, m: 1, d: 1, hh: 0, mm: 0, wd: 0 };
+  for (const p of TZ_FMT.formatToParts(d)) {
+    if (p.type === 'year') out.y = Number(p.value);
+    else if (p.type === 'month') out.m = Number(p.value);
+    else if (p.type === 'day') out.d = Number(p.value);
+    else if (p.type === 'hour') out.hh = Number(p.value) % 24;
+    else if (p.type === 'minute') out.mm = Number(p.value);
+    else if (p.type === 'weekday') out.wd = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'].indexOf(p.value);
+  }
+  return out;
+}
+
 export function isoDate(date) {
   const d = new Date(date);
   const y = d.getFullYear();
@@ -42,27 +64,27 @@ export function isoDate(date) {
 }
 
 export function arDate(input) {
-  const d = new Date(input);
+  const p = parts(input);
   return isEn()
-    ? `${d.getDate()} ${MONTHS_EN[d.getMonth()]} ${d.getFullYear()}`
-    : `${d.getDate()} ${MONTHS[d.getMonth()]} ${d.getFullYear()}`;
+    ? `${p.d} ${MONTHS_EN[p.m - 1]} ${p.y}`
+    : `${p.d} ${MONTHS[p.m - 1]} ${p.y}`;
 }
 
 export function arShortDate(input) {
-  const d = new Date(input);
-  return `${d.getDate()} ${isEn() ? MONTHS_EN[d.getMonth()] : MONTHS[d.getMonth()]}`;
+  const p = parts(input);
+  return `${p.d} ${isEn() ? MONTHS_EN[p.m - 1] : MONTHS[p.m - 1]}`;
 }
 
 export function arDay(input) {
-  const i = new Date(input).getDay();
+  const i = parts(input).wd;
   return isEn() ? DAYS_EN[i] : DAYS[i];
 }
 
 export function arDateTime(input) {
-  const d = new Date(input);
-  const hh = String(d.getHours()).padStart(2, '0');
-  const mm = String(d.getMinutes()).padStart(2, '0');
-  return `${arShortDate(d)} · ${hh}:${mm}`;
+  const p = parts(input);
+  const hh = String(p.hh).padStart(2, '0');
+  const mm = String(p.mm).padStart(2, '0');
+  return `${arShortDate(input)} · ${hh}:${mm}`;
 }
 
 export function daysAgo(n) {
