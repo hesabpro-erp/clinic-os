@@ -228,7 +228,9 @@ export function seed() {
     const visitId = Number(v.lastInsertRowid);
     invoiceSeq += 1;
     const roll = rand();
-    const paid = roll > 0.82 ? 0 : roll > 0.7 ? Math.round(c.fee / 2) : c.fee;
+    // arrears belong to a few files, not to the whole clinic: most invoices settle in full
+    const canOwe = c.patientId % 7 === 0;
+    const paid = canOwe ? (roll > 0.8 ? 0 : roll > 0.65 ? Math.round(c.fee / 2) : c.fee) : c.fee;
     const status = paid >= c.fee ? 'مدفوعة' : paid > 0 ? 'مدفوع جزئيًا' : 'غير مدفوعة';
     const method = paid > 0 ? (rand() > 0.55 ? 'كاش' : 'فيزا') : 'آجل';
     insInvoice.run(`INV-${1000 + invoiceSeq}`, c.patientId, visitId, c.fee, paid, status, method, when.toISOString());
