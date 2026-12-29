@@ -2394,3 +2394,5 @@ html[dir="ltr"] .hero-copy { text-align: left; }
   .activity-row > div:last-child { grid-column: 2 / 3; grid-row: 1 / span 2; align-self: center; }
   .activity-head { display: none; }
 }
+
+@media (max-width: 1000px) { .card .chart .cap, .chart .cap { display: none !important; } }
