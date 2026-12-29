@@ -1,5 +1,6 @@
 import { adminShell, esc, icon } from './layout.js';
 import { money, num, arDateTime, arDayMonth, arWeekday, arClock, ageFromYear, todayIso } from '../format.js';
+import { englishOf } from '../i18n.js';
 import { APPT_STATUS, APPT_KIND, INV_STATUS, INV_METHOD, LAB_STATUS, MSG_STATUS, MSG_CHANNEL, GENDER, label } from '../enums.js';
 
 const GREEN = ['completed', 'ready', 'paid', 'replied'];
@@ -81,9 +82,23 @@ export function dashboardPage({ user, kpis, series, featured, flash }) {
   return adminShell({ user, title: 'لوحة التحكم', active: '/app', content, flash });
 }
 
+// Everything a patient row prints is searchable, in both languages: the stored value and
+// its English form, the phone with and without spaces, and the age the row shows.
+function searchableText(p) {
+  const parts = [
+    p.name, englishOf(p.name),
+    p.city, englishOf(p.city),
+    p.phone, String(p.phone).replace(/\s+/g, ''),
+    label(GENDER, p.gender), p.gender === 'female' ? 'أنثى' : 'ذكر', p.gender === 'female' ? 'Female' : 'Male',
+    String(ageFromYear(p.birth_year)),
+  ];
+  return parts.filter(Boolean).join(' ').toLowerCase();
+}
+
 export function patientsPage({ user, patients, stats, query = '', flash, error }) {
-  const rows = query
-    ? patients.filter((p) => p.name.includes(query) || p.phone.includes(query) || p.city.includes(query))
+  const term = query.trim().toLowerCase();
+  const rows = term
+    ? patients.filter((p) => searchableText(p).includes(term) || String(p.phone).replace(/\s+/g, '').includes(term.replace(/\s+/g, '')))
     : patients;
   const content = `
   <div class="kpi-grid">

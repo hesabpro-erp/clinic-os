@@ -155,6 +155,16 @@ export function localize(html, lang = current) {
   return labelTables(out);
 }
 
+// The English form of a stored string, exactly as the page would print it in English.
+// Search uses it so a name read off the screen can be found by typing it.
+export function englishOf(text) {
+  if (!text) return '';
+  const core = String(text).trim();
+  if (!core) return '';
+  if (DICT[core]) return DICT[core];
+  return matchPattern(core) || core;
+}
+
 export function t(key) {
   if (current === EN) return DICT[key] ?? key;
   return key;
