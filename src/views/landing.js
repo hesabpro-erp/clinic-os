@@ -128,40 +128,16 @@ export function landingPage({ kpis, series, featured }) {
     </div>
   </section>
 
-  <section class="section" id="pricing" style="padding-top:0">
-    <div class="section-head">
-      <h2>أسعار واضحة للعيادة الواحدة والمجمع</h2>
-      <p>ابدأ مجانًا 14 يوم، وبعدها اختار الباقة اللي على قد شغلك.</p>
-    </div>
-    <div class="plans">
-      <div class="plan">
-        <h3>طبيب</h3>
-        <div class="price">299 ج<small> / شهريًا</small></div>
-        <ul><li>طبيب واحد ومواعيده</li><li>ملفات المرضى والروشتات</li><li>فواتير وتحصيل</li><li>تطبيق المريض</li></ul>
-        <a class="btn btn-outline" href="/login">ابدأ الآن</a>
-      </div>
-      <div class="plan highlight">
-        <h3>عيادة</h3>
-        <div class="price">599 ج<small> / شهريًا</small></div>
-        <ul><li>حتى 6 أطباء وغرف</li><li>استقبال ودور وانتظار</li><li>معمل وتحاليل</li><li>تطبيق الطبيب والمريض</li></ul>
-        <a class="btn" href="/login">ابدأ الآن</a>
-      </div>
-      <div class="plan">
-        <h3>مجمع طبي</h3>
-        <div class="price">999 ج<small> / شهريًا</small></div>
-        <ul><li>أطباء وفروع غير محدودة</li><li>تقارير موحدة لكل الفروع</li><li>ربط المعمل والأشعة</li><li>دعم أولوية</li></ul>
-        <a class="btn btn-outline" href="/login">تواصل معنا</a>
-      </div>
-    </div>
-  </section>
-
-  <section class="section" style="padding-top:0">
+  <section class="section" id="contact" style="padding-top:0">
     <div class="cta-band">
       <div>
         <h2>جاهز تنظم عيادتك؟</h2>
-        <p>ثلاث حسابات تجريبية جاهزة: مدير العيادة، الطبيب، والمريض.</p>
+        <p>النظام بيشتغل داخل عيادتك على بياناتك، وفريقنا يجهّزه معاك ويخرّج فريقك عليه.</p>
       </div>
-      <a class="btn" href="/login">دخول التجربة</a>
+      <div style="display:flex;gap:10px;flex-wrap:wrap">
+        <a class="btn" href="/login">دخول</a>
+        <a class="btn btn-ghost" href="/login">اطلب عرضاً</a>
+      </div>
     </div>
   </section>
 </main>

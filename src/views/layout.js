@@ -1,4 +1,5 @@
 import { getSetting } from '../db.js';
+import { localize, isEn, t } from '../i18n.js';
 
 export function esc(value) {
   return String(value ?? '')
@@ -10,8 +11,9 @@ export function esc(value) {
 }
 
 export function doc({ title, description = '', body, bodyClass = '', head = '' }) {
-  return `<!doctype html>
-<html lang="ar" dir="rtl">
+  const en = isEn();
+  const html = `<!doctype html>
+<html lang="${en ? 'en' : 'ar'}" dir="${en ? 'ltr' : 'rtl'}">
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
@@ -22,12 +24,34 @@ export function doc({ title, description = '', body, bodyClass = '', head = '' }
 <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
 ${head}
 </head>
-<body class="${esc(bodyClass)}">
+<body class="${esc(bodyClass)}${en ? ' lang-en' : ''}">
 ${body}
 </body>
 </html>`;
+  return localize(html, en ? 'en' : 'ar');
 }
 
+
+
+const MARK = (size = 26) => `<svg class="mark" width="${size}" height="${size}" viewBox="0 0 32 32" aria-hidden="true">
+  <rect x="1.5" y="1.5" width="29" height="29" rx="9" fill="currentColor" opacity="0.12"/>
+  <path d="M16 8.5v15M8.5 16h15" stroke="currentColor" stroke-width="3.4" stroke-linecap="round"/>
+  <path d="M22.5 22.5l4 4" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" opacity="0.55"/>
+</svg>`;
+
+export function brandLockup({ size = 26, wordmark = true, href = '/' } = {}) {
+  return `<a class="brand-lockup" href="${href}">${MARK(size)}${wordmark ? '<span class="wordmark">Clinic OS</span>' : ''}</a>`;
+}
+
+export function langSwitch(path = '/') {
+  const en = isEn();
+  const q = (code) => `/lang/${code}?next=${encodeURIComponent(path)}`;
+  return `<span class="lang-switch" role="group" aria-label="Language">
+    <a class="${en ? '' : 'on'}" href="${q('ar')}">عربي</a>
+    <span class="sep">|</span>
+    <a class="${en ? 'on' : ''}" href="${q('en')}">EN</a>
+  </span>`;
+}
 
 const ICONS = {
   calendar: '<rect x="3" y="5" width="18" height="16" rx="3"/><path d="M8 3v4M16 3v4M3 10h18"/>',
@@ -63,19 +87,19 @@ export function publicNav({ active = '' } = {}) {
     ['/#appointments', 'المواعيد'],
     ['/#doctors', 'الأطباء'],
     ['/#patients', 'المرضى'],
-    ['/#pricing', 'الأسعار'],
+    ['/#contact', 'تواصل معنا'],
   ];
   return `<header class="nav">
   <div class="nav-inner">
-    <a class="brand" href="/">Clinic OS</a>
+    ${brandLockup({ size: 28 })}
     <nav class="nav-links">
       ${links
         .map(([href, label]) => `<a href="${href}"${active === label ? ' style="color:#0e6b5f;font-weight:700"' : ''}>${label}</a>`)
         .join('\n      ')}
     </nav>
     <div class="nav-actions">
-      <span class="lang-pill">${globeIcon()}<span>EN | عربي</span></span>
-      <a class="btn" href="/login">ابدأ مجانًا</a>
+      ${langSwitch('/')}
+      <a class="btn" href="/login">دخول</a>
     </div>
   </div>
 </header>`;
@@ -86,12 +110,12 @@ export function publicFooter() {
   return `<footer class="footer">
   <div class="footer-inner">
     <div>
-      <div class="brand" style="margin:0 0 8px;font-size:20px">Clinic OS</div>
+      <div style="margin:0 0 8px">${brandLockup({ size: 26 })}</div>
       <p style="color:#64748b;font-size:13.5px;max-width:290px">نظام إدارة عيادات: مواعيد، مرضى، زيارات، فواتير ومعمل — كله في مكان واحد، على الكمبيوتر والموبايل.</p>
     </div>
     <div>
       <h4>النظام</h4>
-      <ul><li><a href="/#features">المميزات</a></li><li><a href="/#pricing">الأسعار</a></li><li><a href="/login">تسجيل الدخول</a></li></ul>
+      <ul><li><a href="/#features">المميزات</a></li><li><a href="/#departments">الأقسام</a></li><li><a href="/login">تسجيل الدخول</a></li></ul>
     </div>
     <div>
       <h4>العيادة</h4>
@@ -123,7 +147,7 @@ const NAV = [
 export function adminShell({ user, title, active, content, flash = '', error = '' }) {
   const shell = `<div class="shell">
   <aside class="sidebar">
-    <div class="side-brand">Clinic OS</div>
+    <div class="side-brand">${brandLockup({ size: 24 })}</div>
     <nav class="side-nav">
       ${NAV.map(
         ([href, label]) => `<a href="${href}"${href === active ? ' class="active"' : ''}>${label}</a>`
@@ -141,7 +165,7 @@ export function adminShell({ user, title, active, content, flash = '', error = '
     <header class="topbar">
       <h1>${esc(title)}</h1>
       <button class="icon-btn" type="button" title="التنبيهات">${icon('bell', 18)}<span class="dot">3</span></button>
-      <span class="lang-pill">${globeIcon()}<span>عربي | EN</span></span>
+      ${langSwitch('/app')}
       <span class="user-chip"><span class="avatar">${icon('user', 15)}</span>${esc(user.job_title)}</span>
     </header>
     <div class="content">

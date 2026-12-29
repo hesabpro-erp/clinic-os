@@ -1,3 +1,8 @@
+import { isEn } from './i18n.js';
+
+const MONTHS_EN = ['January','February','March','April','May','June','July','August','September','October','November','December'];
+const DAYS_EN = ['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
+
 const MONTHS = [
   'يناير', 'فبراير', 'مارس', 'أبريل', 'مايو', 'يونيو',
   'يوليو', 'أغسطس', 'سبتمبر', 'أكتوبر', 'نوفمبر', 'ديسمبر',
@@ -8,9 +13,9 @@ const DAYS = ['الأحد', 'الاثنين', 'الثلاثاء', 'الأربع�
 const nf = new Intl.NumberFormat('en-US', { maximumFractionDigits: 0 });
 const nf2 = new Intl.NumberFormat('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
-export function money(value, currency = 'ج') {
+export function money(value, currency) {
   const n = Number(value || 0);
-  return `${nf.format(n)} ${currency}`;
+  return `${nf.format(n)} ${currency || (isEn() ? 'EGP' : 'ج')}`;
 }
 
 export function money2(value, currency = 'ج') {
@@ -36,16 +41,19 @@ export function isoDate(date) {
 
 export function arDate(input) {
   const d = new Date(input);
-  return `${d.getDate()} ${MONTHS[d.getMonth()]} ${d.getFullYear()}`;
+  return isEn()
+    ? `${d.getDate()} ${MONTHS_EN[d.getMonth()]} ${d.getFullYear()}`
+    : `${d.getDate()} ${MONTHS[d.getMonth()]} ${d.getFullYear()}`;
 }
 
 export function arShortDate(input) {
   const d = new Date(input);
-  return `${d.getDate()} ${MONTHS[d.getMonth()]}`;
+  return `${d.getDate()} ${isEn() ? MONTHS_EN[d.getMonth()] : MONTHS[d.getMonth()]}`;
 }
 
 export function arDay(input) {
-  return DAYS[new Date(input).getDay()];
+  const i = new Date(input).getDay();
+  return isEn() ? DAYS_EN[i] : DAYS[i];
 }
 
 export function arDateTime(input) {
@@ -75,18 +83,19 @@ export function todayIso(offset = 0) {
 
 export function arDayMonth(iso) {
   const [y, m, d] = String(iso).split('-').map(Number);
-  return `${d} ${MONTHS[m - 1]}`;
+  return `${d} ${isEn() ? MONTHS_EN[m - 1] : MONTHS[m - 1]}`;
 }
 
 export function arWeekday(iso) {
   const [y, m, d] = String(iso).split('-').map(Number);
-  return DAYS[new Date(y, m - 1, d).getDay()];
+  const i = new Date(y, m - 1, d).getDay();
+  return isEn() ? DAYS_EN[i] : DAYS[i];
 }
 
 // 18:00 -> "6 م"
 export function arClock(time) {
   const [h, mm] = String(time).split(':').map(Number);
-  const suffix = h < 12 ? 'ص' : 'م';
+  const suffix = isEn() ? (h < 12 ? 'AM' : 'PM') : (h < 12 ? 'ص' : 'م');
   const hour = h % 12 === 0 ? 12 : h % 12;
   return mm === 0 ? `${hour} ${suffix}` : `${hour}:${String(mm).padStart(2, '0')} ${suffix}`;
 }

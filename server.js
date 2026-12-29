@@ -7,6 +7,7 @@ import { seed } from './src/seed.js';
 import { verifyPassword, signSession, readSession } from './src/auth.js';
 import * as q from './src/queries.js';
 import { landingPage } from './src/views/landing.js';
+import { setLang } from './src/i18n.js';
 import { loginPage } from './src/views/login.js';
 import { doc } from './src/views/layout.js';
 import * as admin from './src/views/admin.js';
@@ -152,6 +153,18 @@ const server = http.createServer(async (req, res) => {
   }
 
   if (serveStatic(req, res, pathname)) return;
+
+  const cookies = parseCookies(req.headers.cookie || '');
+  const langParam = url.searchParams.get('lang');
+  const lang = langParam === 'en' || langParam === 'ar' ? langParam : cookies.lang === 'en' ? 'en' : 'ar';
+  setLang(lang);
+
+  if (pathname.startsWith('/lang/')) {
+    const code = pathname.split('/')[2] === 'en' ? 'en' : 'ar';
+    const next = url.searchParams.get('next') || '/';
+    redirect(res, next.startsWith('/') ? next : '/', { 'Set-Cookie': `lang=${code}; Path=/; SameSite=Lax; Max-Age=${60 * 60 * 24 * 365}` });
+    return;
+  }
 
   const user = currentUser(req);
 
