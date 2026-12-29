@@ -9,6 +9,8 @@ export default {
   'د. يوسف كامل': 'Dr. Youssef Kamel',
   'منى خالد': 'Mona Khaled',
   'يوسف علي': 'Youssef Ali',
+  'سلمى منصور': 'Salma Mansour',
+  'متابعة تحاليل دورية': 'Routine lab follow-up',
   'سلمى عبد الرحمن': 'Salma Abdelrahman',
   'محمود فتحي': 'Mahmoud Fathy',
   'نور الهدى سمير': 'Nour Elhoda Samir',

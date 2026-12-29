@@ -25,11 +25,40 @@ const tr = (x) => DICT[String(x).trim()] || String(x).trim();
 const MONTH_EN = ['January','February','March','April','May','June','July','August','September','October','November','December'];
 const AR_MONTHS = ['يناير','فبراير','مارس','أبريل','مايو','يونيو','يوليو','أغسطس','سبتمبر','أكتوبر','نوفمبر','ديسمبر'];
 const CHANNEL = { 'اتصال': 'Call', 'واتساب': 'WhatsApp', 'الموقع': 'Website' };
+const HELD_EN = [
+  [/^(\d+) فاتورة$/, (n) => `${n} invoices`],
+  [/^(\d+) فواتير$/, (n) => `${n} invoices`],
+  [/^فاتورة واحدة$/, () => '1 invoice'],
+  [/^فاتورتين$/, () => '2 invoices'],
+  [/^(\d+) تحليل معملي$/, (n) => `${n} lab tests`],
+  [/^(\d+) تحاليل معملية$/, (n) => `${n} lab tests`],
+  [/^تحليل معملي واحد$/, () => '1 lab test'],
+  [/^تحليلين معمليين$/, () => '2 lab tests'],
+];
+function heldPhrase(text) {
+  for (const [re, rep] of HELD_EN) {
+    const m = text.trim().match(re);
+    if (m) return rep(...m.slice(1));
+  }
+  return text;
+}
+
+const WHY_EN = {
+  'الفواتير لازم تفضل محفوظة': 'invoices have to be kept',
+  'التحاليل لازم تفضل في سجل المريض': 'lab tests have to stay in the patient record',
+};
+function whyPhrase(text) {
+  const core = text.trim().replace(/^و/, '');
+  return WHY_EN[core] || core;
+}
+
 const ARW = '[\u0600-\u06FF][\u0600-\u06FF ]*';
 
 export const PATTERNS = [
-  [/^مش ممكن نحذف ملف (.+): عليه (\d+) فاتورة، والفواتير لازم تفضل محفوظة\. استخدم أرشفة الملف بدل الحذف\.$/, (m, name, n) =>
-    `Cannot delete ${tr(name)}: the file has ${n} invoices, and invoices have to be kept. Archive the file instead.`],
+  // The refusal lists everything holding the file; each count and each reason is
+  // translated on its own so the sentence keeps its meaning in English.
+  [/^مش ممكن نحذف ملف (.+): عليه (.+)، (.+)\. استخدم أرشفة الملف بدل الحذف\.$/, (m, name, held, why) =>
+    `Cannot delete ${tr(name)}: the file has ${held.split(/ و(?=\d|فواتير|فاتورة|تحاليل|تحليل)/).map(heldPhrase).join(' and ')}, ${why.split(' و').map(whyPhrase).join(' and ')}. Archive the file instead.`],
   [/^تم أرشفة ملف (.+) — الفواتير والزيارات محفوظة$/, (m, name) => `Archived ${tr(name)} — invoices and visits are kept.`],
   [/^تم حذف ملف (.+)$/, (m, name) => `Deleted ${tr(name)}.`],
   [/^(\d+) · (ذكر|أنثى)$/, (m, n, g) => `${n} · ${g === 'ذكر' ? 'Male' : 'Female'}`],

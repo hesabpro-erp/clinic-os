@@ -270,6 +270,31 @@ export function seed() {
     );
   }
 
+  // A file that has a lab test and no invoice: the case the delete guard has to answer
+  // for on its own, so it exists in the seeded data instead of only in a test.
+  const labOnly = new Date();
+  labOnly.setDate(labOnly.getDate() - 2);
+  const labOnlyPatient = insPatient.run(
+    'سلمى منصور',
+    '0100 555 7788',
+    'female',
+    1994,
+    'أسيوط',
+    'B+',
+    'متابعة تحاليل دورية',
+    labOnly.toISOString()
+  );
+  const labOnlyId = Number(labOnlyPatient.lastInsertRowid);
+  insLab.run(
+    labOnlyId,
+    2,
+    'وظائف كلى',
+    'ready',
+    'الكرياتينين 0.9 — ضمن المعدل الطبيعي',
+    labOnly.toISOString(),
+    new Date(labOnly.getTime() + 1000 * 60 * 95).toISOString()
+  );
+
   // --- messages ---
   const insMsg = db.prepare(
     'INSERT INTO messages (patient_id, channel, subject, body, status, created_at) VALUES (?, ?, ?, ?, ?, ?)'

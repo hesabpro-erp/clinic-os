@@ -51,6 +51,20 @@ function failurePage(res, { status = 500, heading = 'حدث خطأ', sentence = 
   );
 }
 
+// Arabic counts a thing by its number: one, two, a few, many. The refusal names what is
+// holding the record, so the number has to read as Arabic, not as a digit with a noun.
+function arCount(n, one, two, few, many) {
+  if (n === 1) return one;
+  if (n === 2) return two;
+  if (n >= 3 && n <= 10) return `${n} ${few}`;
+  return `${n} ${many}`;
+}
+
+function joinAr(parts) {
+  if (parts.length <= 1) return parts[0] || '';
+  return `${parts.slice(0, -1).join('، ')} و${parts[parts.length - 1]}`;
+}
+
 function parseCookies(header = '') {
   const out = {};
   for (const part of header.split(';')) {
@@ -308,9 +322,14 @@ const server = http.createServer(async (req, res) => {
         const id = Number(b.get('id') || 0);
         const target = one('SELECT * FROM users WHERE id = ?', id);
         if (!target) { redirect(res, '/app/staff?err=' + encodeURIComponent('المستخدم غير موجود')); return; }
-        if (target.id === user.id) { redirect(res, '/app/staff?err=' + encodeURIComponent('مش ممكن تحذف حسابك الحالي')); return; }
+        const reasons = [];
+        if (target.id === user.id) reasons.push('ده حسابك الحالي اللي داخل بيه دلوقتي');
         if (target.role === 'admin' && one("SELECT count(*) AS n FROM users WHERE role = 'admin'").n <= 1) {
-          redirect(res, '/app/staff?err=' + encodeURIComponent('لازم يفضل مدير واحد على الأقل')); return;
+          reasons.push('ولازم يفضل مدير واحد على الأقل');
+        }
+        if (reasons.length) {
+          redirect(res, '/app/staff?err=' + encodeURIComponent(`مش ممكن نحذف ${target.name}: ${joinAr(reasons)}.`));
+          return;
         }
         run('DELETE FROM users WHERE id = ?', id);
         redirect(res, '/app/staff?msg=' + encodeURIComponent(`تم حذف ${target.name}`));
@@ -324,16 +343,24 @@ const server = http.createServer(async (req, res) => {
           redirect(res, '/app/patients?err=' + encodeURIComponent('الملف غير موجود'));
           return;
         }
-        // a file with invoices is a financial record: refuse, say what is in the way,
-        // and offer archive instead of removal
+        // Everything that holds this file is counted before the refusal is written, so the
+        // operator hears about all of it once instead of discovering a second blocker after
+        // fixing the first.
         const inv = one('SELECT count(*) AS n FROM invoices WHERE patient_id = ?', id).n;
-        if (inv > 0) {
-          redirect(res, '/app/patients?err=' + encodeURIComponent(`مش ممكن نحذف ملف ${target.name}: عليه ${inv} فاتورة، والفواتير لازم تفضل محفوظة. استخدم أرشفة الملف بدل الحذف.`));
-          return;
-        }
         const lab = one('SELECT count(*) AS n FROM lab_tests WHERE patient_id = ?', id).n;
+        const held = [];
+        const why = [];
+        if (inv > 0) {
+          held.push(arCount(inv, 'فاتورة واحدة', 'فاتورتين', 'فواتير', 'فاتورة'));
+          why.push('الفواتير لازم تفضل محفوظة');
+        }
         if (lab > 0) {
-          redirect(res, '/app/patients?err=' + encodeURIComponent(`مش ممكن نحذف ملف ${target.name}: عليه ${lab} تحليل معملي، والتحاليل لازم تفضل في سجل المريض. استخدم أرشفة الملف بدل الحذف.`));
+          held.push(arCount(lab, 'تحليل معملي واحد', 'تحليلين معمليين', 'تحاليل معملية', 'تحليل معملي'));
+          why.push('التحاليل لازم تفضل في سجل المريض');
+        }
+        if (held.length) {
+          const whyText = why.length > 1 ? joinAr(why) : `و${why[0]}`;
+          redirect(res, '/app/patients?err=' + encodeURIComponent(`مش ممكن نحذف ملف ${target.name}: عليه ${joinAr(held)}، ${whyText}. استخدم أرشفة الملف بدل الحذف.`));
           return;
         }
         run('DELETE FROM appointments WHERE patient_id = ?', id);
