@@ -515,7 +515,16 @@ const server = http.createServer(async (req, res) => {
       }
 
       if (pathname === '/app/invoices') {
-        sendHtml(res, admin.invoicesPage({ user, invoices: q.invoicesList(40), summary: q.invoiceSummary(), flash: msg }));
+        sendHtml(
+          res,
+          admin.invoicesPage({
+            user,
+            invoices: q.invoicesList(),
+            summary: q.invoiceSummary(),
+            page: Number(url.searchParams.get('page') || 1),
+            flash: msg,
+          })
+        );
         return;
       }
 

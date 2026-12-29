@@ -197,13 +197,15 @@ export function visitsToday() {
   )[0].n;
 }
 
-export function invoicesList(limit = 40) {
+// The whole ledger, newest first. The page is cut from this same set in the view,
+// so the count line, the table and the pager cannot disagree about how many
+// invoices there are.
+export function invoicesList() {
   return all(
     `SELECT i.*, p.name AS patient, d.name AS doctor
      FROM invoices i JOIN patients p ON p.id = i.patient_id
      LEFT JOIN visits v ON v.id = i.visit_id LEFT JOIN doctors d ON d.id = v.doctor_id
-     ORDER BY i.created_at DESC LIMIT ?`,
-    limit
+     ORDER BY i.created_at DESC`
   );
 }
 

@@ -385,7 +385,19 @@ export function doctorsPage({ user, doctors, stats, flash }) {
   return adminShell({ user, title: 'الأطباء', active: '/app/doctors', content, flash });
 }
 
-export function invoicesPage({ user, invoices, summary, flash }) {
+export function invoicesPage({ user, invoices, summary, page = 1, flash }) {
+  const perPage = 40;
+  const total = invoices.length;
+  const pages = Math.max(1, Math.ceil(total / perPage));
+  const current = Math.min(Math.max(1, Number(page) || 1), pages);
+  const rows = invoices.slice((current - 1) * perPage, current * perPage);
+  const lang = getLang();
+  const hrefFor = (n) => {
+    const q = new URLSearchParams();
+    if (n > 1) q.set('page', String(n));
+    q.set('lang', lang);
+    return `/app/invoices?${q.toString()}`;
+  };
   const content = `
   <div class="kpi-grid">
     ${kpi('فواتير اليوم', money(summary.todayTotal), `${arCount(summary.todayCount, 'فاتورة واحدة', 'فاتورتين', 'فواتير', 'فاتورة')}`)}
@@ -395,14 +407,14 @@ export function invoicesPage({ user, invoices, summary, flash }) {
 
   <div class="card">
     <div class="card-head">
-      <h3>الفواتير</h3>
+      <h3>الفواتير <span class="muted" style="font-weight:400;font-size:13px">· عرض ${esc(num(rows.length))} من ${esc(num(total))}</span></h3>
       <span class="muted">إجمالي ${esc(money(summary.total))} · محصّل ${esc(money(summary.paid))}</span>
     </div>
     <div class="table-wrap">
       <table class="data">
         <thead><tr><th>الفاتورة</th><th>المريض</th><th>الطبيب</th><th>التاريخ</th><th>الإجمالي</th><th>المدفوع</th><th>الطريقة</th><th>الحالة</th></tr></thead>
         <tbody>
-          ${invoices
+          ${rows
             .map(
               (i) => `<tr>
               <td class="cell-strong">${esc(i.invoice_no)}</td>
@@ -419,6 +431,7 @@ export function invoicesPage({ user, invoices, summary, flash }) {
         </tbody>
       </table>
     </div>
+    ${pager({ page: current, pages, hrefFor })}
   </div>`;
 
   return adminShell({ user, title: 'الفواتير', active: '/app/invoices', content, flash });
