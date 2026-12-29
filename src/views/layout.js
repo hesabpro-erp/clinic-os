@@ -142,6 +142,7 @@ const NAV = [
   ['/app/messages', 'التواصل'],
   ['/app/reports', 'التقارير'],
   ['/app/settings', 'الإعدادات'],
+  ['/app/staff', 'المستخدمون'],
 ];
 
 export function adminShell({ user, title, active, content, flash = '', error = '' }) {

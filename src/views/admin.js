@@ -86,7 +86,7 @@ export function patientsPage({ user, patients, stats, query = '', flash }) {
       </div>
       <div class="table-wrap">
         <table class="data">
-          <thead><tr><th>المريض</th><th>العمر</th><th>المدينة</th><th>الزيارات</th><th>آخر زيارة</th><th>مستحق</th></tr></thead>
+          <thead><tr><th>المريض</th><th>العمر</th><th>المدينة</th><th>الزيارات</th><th>آخر زيارة</th><th>مستحق</th><th></th></tr></thead>
           <tbody>
             ${rows
               .slice(0, 24)
@@ -98,6 +98,8 @@ export function patientsPage({ user, patients, stats, query = '', flash }) {
                 <td>${esc(num(p.visits))}</td>
                 <td class="cell-muted">${esc(p.last_visit ? arDateTime(p.last_visit) : '—')}</td>
                 <td>${p.due > 0 ? `<span class="chip red">${esc(money(p.due))}</span>` : '<span class="cell-muted">—</span>'}</td>
+                <td style="text-align:end"><form method="post" action="/app/patients/delete" onsubmit="return confirm('حذف ملف ${esc(p.name)}؟');">
+                  <input type="hidden" name="id" value="${p.id}" /><button class="btn btn-sm btn-outline" type="submit">حذف</button></form></td>
               </tr>`
               )
               .join('\n            ')}
@@ -550,4 +552,59 @@ export function settingsPage({ user, settings, users, flash }) {
   </div>`;
 
   return adminShell({ user, title: 'الإعدادات', active: '/app/settings', content, flash });
+}
+
+export function staffPage({ user, staff, counts, flash, error }) {
+  const roleLabel = { admin: 'مدير العيادة', staff: 'طبيب', patient: 'مريض' };
+  const content = `
+  <div class="kpi-grid">
+    ${kpi('إجمالي المستخدمين', num(counts.total), 'على النظام')}
+    ${kpi('مديرو العيادة', num(counts.admins), 'صلاحية كاملة')}
+    ${kpi('أطباء وفريق', num(counts.staff), 'دخول لوحة التحكم والتطبيق')}
+    ${kpi('مرضى', num(counts.patients), 'تطبيق المريض فقط', '')}
+  </div>
+  <div class="two-col">
+    <div class="card">
+      <div class="card-head"><h3>المستخدمون والصلاحيات</h3><span class="muted">${num(counts.total)} حساب</span></div>
+      <div class="table-wrap">
+        <table class="data">
+          <thead><tr><th>الاسم</th><th>البريد</th><th>الدور</th><th>الصلاحية</th><th></th></tr></thead>
+          <tbody>
+            ${staff.map((u) => `<tr>
+              <td><div class="cell-strong">${esc(u.name)}</div><div class="cell-muted">${esc(u.job_title)}</div></td>
+              <td class="cell-muted">${esc(u.email)}</td>
+              <td><span class="chip">${esc(roleLabel[u.role] || u.role)}</span></td>
+              <td class="cell-muted">${u.role === 'admin' ? 'لوحة التحكم + التطبيقات' : u.role === 'staff' ? 'لوحة التحكم + تطبيق الطبيب' : 'تطبيق المريض'}</td>
+              <td style="text-align:end">
+                ${u.id === user.id
+                  ? '<span class="cell-muted">حسابك</span>'
+                  : `<form method="post" action="/app/staff/delete" onsubmit="return confirm('حذف ${esc(u.name)}؟ الحساب هيتقفل فورًا.');">
+                       <input type="hidden" name="id" value="${u.id}" />
+                       <button class="btn btn-sm btn-outline" type="submit">حذف</button>
+                     </form>`}
+              </td>
+            </tr>`).join('')}
+          </tbody>
+        </table>
+      </div>
+      <p class="cell-muted" style="margin-top:10px">مش ممكن تحذف حسابك الحالي، ولا آخر مدير على النظام.</p>
+    </div>
+    <div class="card">
+      <div class="card-head"><h3>إضافة مستخدم</h3></div>
+      <form method="post" action="/app/staff" class="m-stack">
+        <div class="field"><label for="sn">الاسم</label><input id="sn" name="name" required placeholder="اسم المستخدم" /></div>
+        <div class="field"><label for="se">البريد الإلكتروني</label><input id="se" name="email" type="email" required dir="ltr" placeholder="name@clinic.example" /></div>
+        <div class="field"><label for="sp">كلمة المرور</label><input id="sp" name="password" type="text" required minlength="6" dir="ltr" placeholder="6 أحرف على الأقل" /></div>
+        <div class="form-grid">
+          <div class="field"><label for="sr">الدور</label>
+            <select id="sr" name="role"><option value="staff">طبيب / فريق</option><option value="admin">مدير العيادة</option><option value="patient">مريض</option></select>
+          </div>
+          <div class="field"><label for="sj">المسمى</label><input id="sj" name="job_title" placeholder="طبيب باطنة" /></div>
+        </div>
+        <button class="btn" type="submit">إضافة المستخدم</button>
+      </form>
+      <p class="cell-muted" style="margin-top:10px">الحساب بيشتغل فورًا بنفس كلمة المرور اللي بتكتبها.</p>
+    </div>
+  </div>`;
+  return adminShell({ user, title: 'المستخدمون والصلاحيات', active: '/app/staff', content, flash, error });
 }

@@ -2250,3 +2250,29 @@ table.data {
     background-position: center, center 30%;
   }
 }
+
+/* ---------- language switch, logo lockup, mirrored layout ---------- */
+.brand-lockup { display: inline-flex; align-items: center; gap: 9px; color: #0e6b5f; font-weight: 800; text-decoration: none; }
+.brand-lockup .wordmark { font-size: 19px; letter-spacing: -0.2px; }
+.side-brand .brand-lockup, .m-head .brand-lockup { color: #fff; }
+.m-head .brand-lockup .wordmark { font-size: 15px; }
+.lang-switch { display: inline-flex; align-items: center; gap: 6px; border: 1px solid var(--line); border-radius: 999px; padding: 5px 12px; font-size: 12.5px; background: #fff; }
+.lang-switch a { color: var(--muted); text-decoration: none; }
+.lang-switch a.on { color: #0e6b5f; font-weight: 800; }
+.lang-switch .sep { color: #cbd5e1; }
+html[dir="ltr"] body { font-family: system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif; }
+html[dir="ltr"] .num, html[dir="ltr"] .cell-muted { font-variant-numeric: tabular-nums; }
+html[dir="ltr"] .hero-copy { text-align: left; }
+
+/* ---------- wide tables become stacked cards on phones ---------- */
+@media (max-width: 560px) {
+  .table-wrap { overflow: visible; }
+  .table-wrap table.data, .table-wrap tbody, .table-wrap tr, .table-wrap td { display: block; width: 100%; }
+  .table-wrap thead { display: none; }
+  .table-wrap tr { border: 1px solid var(--line); border-radius: 12px; margin-bottom: 10px; padding: 4px 12px; background: #fff; }
+  .table-wrap td { border: 0; padding: 7px 0; display: flex; align-items: center; justify-content: space-between; gap: 14px; text-align: end; }
+  .table-wrap td + td { border-top: 1px dashed var(--line); }
+  .table-wrap td::before { content: attr(data-label); color: var(--muted); font-size: 12px; flex: none; text-align: start; }
+  .table-wrap td:not([data-label])::before { content: none; }
+  .table-wrap td:last-child { justify-content: flex-end; }
+}

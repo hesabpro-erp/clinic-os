@@ -368,3 +368,15 @@ export function usersList() {
      ORDER BY u.id`
   );
 }
+
+export function staffList() {
+  return all(`SELECT id, name, email, role, job_title FROM users ORDER BY CASE role WHEN 'admin' THEN 0 WHEN 'staff' THEN 1 ELSE 2 END, id`);
+}
+export function staffCounts() {
+  return {
+    total: one('SELECT count(*) AS n FROM users').n,
+    admins: one("SELECT count(*) AS n FROM users WHERE role = 'admin'").n,
+    staff: one("SELECT count(*) AS n FROM users WHERE role = 'staff'").n,
+    patients: one("SELECT count(*) AS n FROM users WHERE role = 'patient'").n,
+  };
+}

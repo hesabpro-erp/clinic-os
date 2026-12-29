@@ -4,7 +4,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { one, all, run, getSetting, isSeeded } from './src/db.js';
 import { seed } from './src/seed.js';
-import { verifyPassword, signSession, readSession } from './src/auth.js';
+import { verifyPassword, hashPassword, signSession, readSession } from './src/auth.js';
 import * as q from './src/queries.js';
 import { landingPage } from './src/views/landing.js';
 import { setLang } from './src/i18n.js';
@@ -244,6 +244,55 @@ const server = http.createServer(async (req, res) => {
         return;
       }
 
+      if (pathname === '/app/staff' && req.method === 'GET') {
+        sendHtml(res, admin.staffPage({ user, staff: q.staffList(), counts: q.staffCounts(), flash: msg, error: err }));
+        return;
+      }
+      if (pathname === '/app/staff' && req.method === 'POST') {
+        const b = await readBody(req);
+        const name = String(b.get('name') || '').trim();
+        const email = String(b.get('email') || '').trim().toLowerCase();
+        const password = String(b.get('password') || '');
+        const role = ['admin', 'staff', 'patient'].includes(String(b.get('role'))) ? String(b.get('role')) : 'staff';
+        if (!name || !email || password.length < 6) {
+          redirect(res, '/app/staff?err=' + encodeURIComponent('الاسم والبريد وكلمة مرور 6 أحرف مطلوبين'));
+          return;
+        }
+        if (one('SELECT id FROM users WHERE lower(email) = ?', email)) {
+          redirect(res, '/app/staff?err=' + encodeURIComponent('البريد مستخدم بالفعل'));
+          return;
+        }
+        run('INSERT INTO users (name, email, password_hash, role, job_title) VALUES (?, ?, ?, ?, ?)',
+          name, email, hashPassword(password), role, String(b.get('job_title') || 'فريق العيادة'));
+        redirect(res, '/app/staff?msg=' + encodeURIComponent(`تمت إضافة ${name} — يقدر يدخل بكلمة المرور دي فورًا`));
+        return;
+      }
+      if (pathname === '/app/staff/delete' && req.method === 'POST') {
+        const b = await readBody(req);
+        const id = Number(b.get('id') || 0);
+        const target = one('SELECT * FROM users WHERE id = ?', id);
+        if (!target) { redirect(res, '/app/staff?err=' + encodeURIComponent('المستخدم غير موجود')); return; }
+        if (target.id === user.id) { redirect(res, '/app/staff?err=' + encodeURIComponent('مش ممكن تحذف حسابك الحالي')); return; }
+        if (target.role === 'admin' && one("SELECT count(*) AS n FROM users WHERE role = 'admin'").n <= 1) {
+          redirect(res, '/app/staff?err=' + encodeURIComponent('لازم يفضل مدير واحد على الأقل')); return;
+        }
+        run('DELETE FROM users WHERE id = ?', id);
+        redirect(res, '/app/staff?msg=' + encodeURIComponent(`تم حذف ${target.name}`));
+        return;
+      }
+      if (pathname === '/app/patients/delete' && req.method === 'POST') {
+        const b = await readBody(req);
+        const id = Number(b.get('id') || 0);
+        const target = one('SELECT * FROM patients WHERE id = ?', id);
+        if (target) {
+          run('DELETE FROM appointments WHERE patient_id = ?', id);
+          run('DELETE FROM visits WHERE patient_id = ?', id);
+          run('DELETE FROM invoices WHERE patient_id = ?', id);
+          run('DELETE FROM patients WHERE id = ?', id);
+        }
+        redirect(res, '/app/patients?msg=' + encodeURIComponent(target ? `تم حذف ملف ${target.name}` : 'الملف غير موجود'));
+        return;
+      }
       if (pathname === '/app/patients/new' && req.method === 'POST') {
         const body = await readBody(req);
         const name = String(body.get('name') || '').trim();
