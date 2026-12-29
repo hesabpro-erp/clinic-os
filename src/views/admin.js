@@ -17,20 +17,23 @@ function kpi(label, value, hint = '', tone = '') {
   }</div>`;
 }
 
-function chart(series, { height = 300, captions = false } = {}) {
+// Three dated marks only: first, middle, last of the series, from the same helper the
+// tooltip uses. No value printed on a bar unless that bar carries one of the marks.
+function chart(series, { height = 300, captions = true } = {}) {
   const max = Math.max(...series.map((s) => s.total), 1);
+  const mid = Math.floor((series.length - 1) / 2);
+  const label = (s) => arDayMonth(s.day);
   return `<div class="chart" style="height:${height}px">
     ${series
-      .map((s, i) => {
+      .map((s) => {
         const h = Math.max(6, Math.round((s.total / max) * 100));
         return `<div class="col">
-          <div class="val">${esc(num(s.total))}</div>
-          <div class="bar bar-teal" style="height:${h}%" title="${esc(arDayMonth(s.day))} · ${esc(num(s.total))} موعد"></div>
-          ${captions ? `<div class="cap">${i % 2 === 0 ? esc(arDayMonth(s.day)) : ''}</div>` : ''}
+          <div class="bar bar-teal" style="height:${h}%" title="${esc(label(s))} · ${esc(num(s.total))} موعد"></div>
         </div>`;
       })
       .join('\n    ')}
-  </div>`;
+  </div>
+  ${captions && series.length ? `<div class="mini-axis"><span>${esc(label(series[0]))}</span><span>${esc(label(series[mid]))}</span><span>${esc(label(series[series.length - 1]))}</span></div>` : ''}`;
 }
 
 const ICON_MARK = {
@@ -57,7 +60,7 @@ export function dashboardPage({ user, kpis, series, featured, flash }) {
 
   <div class="card">
     <div class="card-head"><h3>آخر النشاط</h3><a class="muted" href="/app/appointments">كل المواعيد</a></div>
-    <div class="activity-row activity-head"><div>الجهة</div><div>الموعد</div><div></div></div>
+    <div class="activity-row activity-head"><div>الغرفة</div><div>الوقت</div><div></div></div>
     ${featured
       .map(
         (f) => `<div class="activity-row">

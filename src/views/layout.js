@@ -43,13 +43,15 @@ export function brandLockup({ size = 26, wordmark = true, href = '/' } = {}) {
   return `<a class="brand-lockup" href="${href}">${MARK(size)}${wordmark ? '<span class="wordmark">Clinic OS</span>' : ''}</a>`;
 }
 
+// The switch names the language it switches to, in that language, and nothing else:
+// an English page shows «عربي», an Arabic page shows EN.
 export function langSwitch(path = '/') {
   const en = isEn();
   const q = (code) => `/lang/${code}?next=${encodeURIComponent(path)}`;
+  const label = en ? 'عربي' : 'EN';
+  const target = en ? 'ar' : 'en';
   return `<span class="lang-switch" role="group" aria-label="Language">
-    <a class="${en ? '' : 'on'}" href="${q('ar')}">عربي</a>
-    <span class="sep">|</span>
-    <a class="${en ? 'on' : ''}" href="${q('en')}">EN</a>
+    <a class="on" href="${q(target)}" hreflang="${target}" title="${en ? 'العربية' : 'English'}">${label}</a>
   </span>`;
 }
 
@@ -126,7 +128,7 @@ export function publicFooter() {
       <ul><li>دليل الاستخدام</li><li>الأسئلة الشائعة</li><li>سياسة الخصوصية</li></ul>
     </div>
   </div>
-  <div class="note">${esc(getSetting('footer_note', 'بيانات تجريبية للعرض.'))} · © 2026 Clinic OS</div>
+  <div class="note">© 2026 Clinic OS</div>
 </footer>`;
 }
 
@@ -171,7 +173,7 @@ export function adminShell({ user, title, active, content, flash = '', error = '
       <h1>${esc(title)}</h1>
       <button class="icon-btn" type="button" title="التنبيهات">${icon('bell', 18)}<span class="dot">3</span></button>
       ${langSwitch('/app')}
-      <span class="user-chip"><span class="avatar">${icon('user', 15)}</span>${esc(user.job_title)}</span>
+      <span class="user-chip"><span class="avatar">${icon('user', 15)}</span>${esc(user.name)}</span>
     </header>
     <div class="content">
       ${flash ? `<div class="alert alert-ok">${esc(flash)}</div>` : ''}

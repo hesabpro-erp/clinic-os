@@ -461,4 +461,5 @@ export default {
   'الوصول': 'Access',
   'مرضى في الانتظار': 'Patients waiting',
   'مواعيد': 'Appointments',
+  'الغرفة': 'Room',
 };
