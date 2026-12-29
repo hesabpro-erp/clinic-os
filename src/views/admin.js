@@ -1,6 +1,6 @@
 import { adminShell, esc, icon } from './layout.js';
 import { money, num, arDateTime, arDayMonth, arWeekday, arClock, ageFromYear, todayIso } from '../format.js';
-import { APPT_STATUS, APPT_KIND, INV_STATUS, INV_METHOD, LAB_STATUS, MSG_STATUS, label } from '../enums.js';
+import { APPT_STATUS, APPT_KIND, INV_STATUS, INV_METHOD, LAB_STATUS, MSG_STATUS, MSG_CHANNEL, GENDER, label } from '../enums.js';
 
 const GREEN = ['completed', 'ready', 'paid', 'replied'];
 const AMBER = ['waiting', 'in_progress', 'partial', 'new'];
@@ -110,7 +110,7 @@ export function patientsPage({ user, patients, stats, query = '', flash, error }
               .map(
                 (p) => `<tr>
                 <td><div class="cell-strong">${esc(p.name)}</div><div class="cell-muted">${esc(p.phone)}</div></td>
-                <td class="cell-muted">${esc(ageFromYear(p.birth_year))} · ${esc(p.gender)}</td>
+                <td class="cell-muted">${esc(ageFromYear(p.birth_year))} · ${esc(label(GENDER, p.gender))}</td>
                 <td class="cell-muted">${esc(p.city)}</td>
                 <td>${esc(num(p.visits))}</td>
                 <td class="cell-muted">${esc(p.last_visit ? arDateTime(p.last_visit) : '—')}</td>
@@ -135,7 +135,7 @@ export function patientsPage({ user, patients, stats, query = '', flash, error }
         <div class="field"><label for="pp">التليفون</label><input id="pp" name="phone" required placeholder="0100 000 0000" dir="ltr" /></div>
         <div class="form-grid">
           <div class="field"><label for="pg">النوع</label>
-            <select id="pg" name="gender"><option>أنثى</option><option>ذكر</option></select>
+            <select id="pg" name="gender"><option value="female">أنثى</option><option value="male">ذكر</option></select>
           </div>
           <div class="field"><label for="py">سنة الميلاد</label><input id="py" name="birth_year" type="number" min="1930" max="2026" value="1995" /></div>
         </div>
@@ -458,7 +458,7 @@ export function messagesPage({ user, messages, summary, flash }) {
           <div style="font-weight:700">${esc(m.subject)} — ${esc(m.patient)}</div>
           <div class="body">${esc(m.body)}</div>
         </div>
-        <div class="cell-muted">${esc(m.channel)} · ${esc(m.phone)}<br />${esc(arDateTime(m.created_at))}</div>
+        <div class="cell-muted">${esc(label(MSG_CHANNEL, m.channel))} · ${esc(m.phone)}<br />${esc(arDateTime(m.created_at))}</div>
         <div class="inline-actions">
           ${chip(m.status, MSG_STATUS)}
           ${

@@ -23,7 +23,7 @@ CREATE TABLE IF NOT EXISTS users (
   password_hash TEXT NOT NULL,
   role TEXT NOT NULL CHECK (role IN ('admin','staff','patient')),
   job_title TEXT NOT NULL,
-  locale TEXT NOT NULL DEFAULT 'ar',
+  locale TEXT NOT NULL DEFAULT 'ar' CHECK (locale IN ('ar','en')),
   doctor_id INTEGER,
   patient_id INTEGER
 );
@@ -47,10 +47,10 @@ CREATE TABLE IF NOT EXISTS patients (
   id INTEGER PRIMARY KEY,
   name TEXT NOT NULL,
   phone TEXT NOT NULL,
-  gender TEXT NOT NULL,
+  gender TEXT NOT NULL CHECK (gender IN ('male','female')),
   birth_year INTEGER NOT NULL,
   city TEXT NOT NULL,
-  blood TEXT NOT NULL,
+  blood TEXT NOT NULL CHECK (blood IN ('O+','O-','A+','A-','B+','B-','AB+','AB-')),
   notes TEXT NOT NULL DEFAULT '',
   archived INTEGER NOT NULL DEFAULT 0,
   created_at TEXT NOT NULL
@@ -107,7 +107,7 @@ CREATE TABLE IF NOT EXISTS lab_tests (
 CREATE TABLE IF NOT EXISTS messages (
   id INTEGER PRIMARY KEY,
   patient_id INTEGER NOT NULL REFERENCES patients(id),
-  channel TEXT NOT NULL,
+  channel TEXT NOT NULL CHECK (channel IN ('whatsapp','call','web')),
   subject TEXT NOT NULL,
   body TEXT NOT NULL,
   status TEXT NOT NULL CHECK (status IN ('new','read','replied')),
@@ -141,8 +141,28 @@ const ENUM_MIGRATION = [
   { table: 'lab_tests', columns: {
       status: { requested: 'مطلوب', in_progress: 'قيد التنفيذ', ready: 'جاهز' } } },
   { table: 'messages', columns: {
-      status: { new: 'جديد', read: 'مقروء', replied: 'تم الرد' } } },
+      status: { new: 'جديد', read: 'مقروء', replied: 'تم الرد' },
+      channel: { whatsapp: 'واتساب', call: 'اتصال', web: 'الموقع' } } },
+  { table: 'patients', columns: {
+      gender: { male: 'ذكر', female: 'أنثى' } } },
 ];
+
+// The table's definition as this build declares it, so a rebuilt table carries the
+// constraints the code expects rather than whatever the old file happened to hold.
+function schemaDdlFor(table) {
+  const start = SCHEMA.search(new RegExp(`CREATE TABLE (IF NOT EXISTS )?${table} \\(`));
+  if (start < 0) return null;
+  let depth = 0;
+  let i = SCHEMA.indexOf('(', start);
+  for (; i < SCHEMA.length; i += 1) {
+    if (SCHEMA[i] === '(') depth += 1;
+    else if (SCHEMA[i] === ')') {
+      depth -= 1;
+      if (depth === 0) return SCHEMA.slice(start, i + 1) + ';';
+    }
+  }
+  return null;
+}
 
 function enumColumnsNeedMigration() {
   for (const { table, columns } of ENUM_MIGRATION) {
@@ -167,26 +187,46 @@ export function migrateEnumCodes() {
     const rows = db.prepare(`SELECT * FROM ${table}`).all();
     const cases = Object.entries(columns).map(([col, map]) => {
       const when = Object.entries(map).map(([code, label]) => `WHEN '${label.replace(/'/g, "''")}' THEN '${code}'`).join(' ');
-      return `CASE ${col} ${when} ELSE ${col} END AS ${col}`;
+      return `CASE "${col}" ${when} ELSE "${col}" END AS "${col}"`;
     });
     const cols = Object.keys(rows[0] || {}).length ? Object.keys(rows[0]) : [];
     if (!cols.length) continue;
-    const selectList = cols.map((c) => (cases.find((x) => x.endsWith(`AS ${c}`)) || c)).join(', ');
+    const selectList = cols
+      .map((c) => cases.find((x) => x.endsWith(`AS "${c}"`)) || `"${c}"`)
+      .join(', ');
     const tmp = `${table}__new`;
-    db.exec('PRAGMA foreign_keys = OFF;');
-    db.exec(`DROP TABLE IF EXISTS ${tmp}`);
-    const ddl = db.prepare("SELECT sql FROM sqlite_master WHERE type='table' AND name = ?").get(table).sql;
-    db.exec(ddl.replace(`CREATE TABLE ${table}`, `CREATE TABLE ${tmp}`).replace(`CREATE TABLE IF NOT EXISTS ${table}`, `CREATE TABLE ${tmp}`));
-    db.exec(`INSERT INTO ${tmp} (${cols.join(',')}) SELECT ${selectList} FROM ${table}`);
-    // report anything the map did not recognise
+    // Anything the map does not recognise keeps its value, so a table holding one is
+    // rebuilt from its old definition; a clean table gets the current definition, with
+    // its CHECK constraints, which is the point of the rebuild.
+    const unknown = [];
     for (const [col, map] of Object.entries(columns)) {
-      const codes = Object.keys(map);
-      const ph = codes.map(() => '?').join(',');
-      const odd = db.prepare(`SELECT DISTINCT ${col} AS v FROM ${tmp} WHERE ${col} NOT IN (${ph})`).all(...codes);
-      for (const r of odd) log.push(`${table}.${col}: left as "${r.v}" (unrecognised)`);
+      // a value counts as known if it is either a code or one of the labels we map
+      const known = [...Object.keys(map), ...Object.values(map)];
+      const ph = known.map(() => '?').join(',');
+      const odd = db.prepare(`SELECT DISTINCT "${col}" AS v FROM ${table} WHERE "${col}" NOT IN (${ph})`).all(...known);
+      for (const r of odd) unknown.push(`${table}.${col}: left as "${r.v}" (unrecognised)`);
     }
-    db.exec(`DROP TABLE ${table}`);
-    db.exec(`ALTER TABLE ${tmp} RENAME TO ${table}`);
+    const currentDdl = schemaDdlFor(table);
+    const storedDdl = db.prepare("SELECT sql FROM sqlite_master WHERE type='table' AND name = ?").get(table).sql;
+    const ddl = unknown.length || !currentDdl ? storedDdl : currentDdl;
+    if (unknown.length) log.push(`${table}: rebuilt without its CHECK constraints because an unrecognised value is still stored`);
+    db.exec('PRAGMA foreign_keys = OFF;');
+    // one table, one transaction: a failure must not leave the app without its table
+    db.exec('BEGIN');
+    try {
+      db.exec(`DROP TABLE IF EXISTS ${tmp}`);
+      const newDdl = ddl.replace(new RegExp(`CREATE TABLE (IF NOT EXISTS )?${table}\\b`), `CREATE TABLE ${tmp}`);
+      db.exec(newDdl);
+      db.exec(`INSERT INTO ${tmp} (${cols.map((c) => `"${c}"`).join(',')}) SELECT ${selectList} FROM ${table}`);
+      db.exec(`DROP TABLE ${table}`);
+      db.exec(`ALTER TABLE ${tmp} RENAME TO ${table}`);
+      db.exec('COMMIT');
+    } catch (error) {
+      db.exec('ROLLBACK');
+      db.exec('PRAGMA foreign_keys = ON;');
+      throw error;
+    }
+    log.push(...unknown);
     db.exec('PRAGMA foreign_keys = ON;');
   }
   for (const line of log) console.warn('[enum migration]', line);

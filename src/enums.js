@@ -6,6 +6,10 @@ export const INV_STATUS = { paid: 'مدفوعة', unpaid: 'غير مدفوعة',
 export const INV_METHOD = { cash: 'كاش', card: 'فيزا', credit: 'آجل' };
 export const LAB_STATUS = { requested: 'مطلوب', in_progress: 'قيد التنفيذ', ready: 'جاهز' };
 export const MSG_STATUS = { new: 'جديد', read: 'مقروء', replied: 'تم الرد' };
+export const MSG_CHANNEL = { whatsapp: 'واتساب', call: 'اتصال', web: 'الموقع' };
+export const GENDER = { male: 'ذكر', female: 'أنثى' };
+export const BLOOD = ['O+', 'O-', 'A+', 'A-', 'B+', 'B-', 'AB+', 'AB-'];
+export const LOCALES = ['ar', 'en'];
 
 // Unknown values pass through unchanged rather than being guessed at.
 export const label = (map, code) => map[code] || code;

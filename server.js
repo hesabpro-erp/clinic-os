@@ -367,7 +367,7 @@ const server = http.createServer(async (req, res) => {
           'INSERT INTO patients (name, phone, gender, birth_year, city, blood, notes, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)',
           name,
           phone,
-          body.get('gender') === 'ذكر' ? 'ذكر' : 'أنثى',
+          String(body.get('gender')) === 'female' ? 'female' : 'male',
           Number(body.get('birth_year') || 1995),
           String(body.get('city') || 'أسيوط'),
           String(body.get('blood') || 'O+'),
