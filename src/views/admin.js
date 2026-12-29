@@ -79,7 +79,7 @@ export function dashboardPage({ user, kpis, series, featured, flash }) {
   return adminShell({ user, title: 'لوحة التحكم', active: '/app', content, flash });
 }
 
-export function patientsPage({ user, patients, stats, query = '', flash }) {
+export function patientsPage({ user, patients, stats, query = '', flash, error }) {
   const rows = query
     ? patients.filter((p) => p.name.includes(query) || p.phone.includes(query) || p.city.includes(query))
     : patients;
@@ -113,7 +113,10 @@ export function patientsPage({ user, patients, stats, query = '', flash }) {
                 <td>${esc(num(p.visits))}</td>
                 <td class="cell-muted">${esc(p.last_visit ? arDateTime(p.last_visit) : '—')}</td>
                 <td>${p.due > 0 ? `<span class="chip red">${esc(money(p.due))}</span>` : '<span class="cell-muted">—</span>'}</td>
-                <td style="text-align:end"><a class="btn btn-sm btn-outline" href="/app/confirm?kind=patient&id=${p.id}">حذف</a></td>
+                <td style="text-align:end;white-space:nowrap">
+                  <a class="btn btn-sm btn-outline" href="/app/confirm?kind=patient&id=${p.id}&action=archive">أرشفة</a>
+                  <a class="btn btn-sm btn-outline" href="/app/confirm?kind=patient&id=${p.id}">حذف</a>
+                </td>
               </tr>`
               )
               .join('\n            ')}
@@ -148,7 +151,7 @@ export function patientsPage({ user, patients, stats, query = '', flash }) {
     </div>
   </div>`;
 
-  return adminShell({ user, title: 'المرضى', active: '/app/patients', content, flash });
+  return adminShell({ user, title: 'المرضى', active: '/app/patients', content, flash, error });
 }
 
 export function appointmentsPage({ user, rows, stats, day, flash }) {
@@ -620,24 +623,27 @@ export function staffPage({ user, staff, counts, flash, error }) {
   return adminShell({ user, title: 'المستخدمون والصلاحيات', active: '/app/staff', content, flash, error });
 }
 
-export function confirmDeletePage({ user, kind, row }) {
+export function confirmDeletePage({ user, kind, row, action = 'delete' }) {
   const isUser = kind === 'user';
+  const isArchive = action === 'archive';
   const label = isUser ? row.name : row.name;
   const detail = isUser ? `${row.email} · ${row.role}` : `${row.phone} · ${row.city}`;
   const content = `
   <div class="card" style="max-width:560px;margin:40px auto">
-    <div class="card-head"><h3>تأكيد الحذف</h3></div>
+    <div class="card-head"><h3>${isArchive ? 'تأكيد الأرشفة' : 'تأكيد الحذف'}</h3></div>
     <div class="card-body">
-      <p style="font-size:15px;margin-bottom:6px">${isUser ? 'حذف حساب المستخدم نهائيًا؟' : 'حذف ملف المريض نهائيًا؟'}</p>
+      <p style="font-size:15px;margin-bottom:6px">${isUser ? 'حذف حساب المستخدم نهائيًا؟' : isArchive ? 'أرشفة ملف المريض؟' : 'حذف ملف المريض نهائيًا؟'}</p>
       <p style="font-size:15px;margin-bottom:6px"><b>${esc(label)}</b></p>
       <p class="cell-muted" style="margin-bottom:16px">${esc(detail)}</p>
       <p class="cell-muted" style="margin-bottom:18px">${isUser
         ? 'الحساب هيتقفل فورًا ومش هيقدر يدخل تاني. البيانات المرتبطة بيه مش هتتحذف.'
-        : 'الملف والمواعيد والزيارات والفواتير المرتبطة بيه هتتحذف نهائيًا. الخطوة دي مش ممكن التراجع عنها.'}</p>
+        : isArchive
+          ? 'الملف هيختفي من قائمة المرضى، والمواعيد والزيارات والفواتير بتفضل محفوظة زي ما هي.'
+          : 'الملف هيتحذف نهائيًا. لو عليه فواتير، النظام هيرفض الحذف ويطلب الأرشفة بدلها.'}</p>
       <div style="display:flex;gap:10px">
-        <form method="post" action="${isUser ? '/app/staff/delete' : '/app/patients/delete'}">
+        <form method="post" action="${isUser ? '/app/staff/delete' : isArchive ? '/app/patients/archive' : '/app/patients/delete'}">
           <input type="hidden" name="id" value="${row.id}" />
-          <button class="btn" type="submit" style="background:#b91c1c;border-color:#b91c1c">احذف نهائيًا</button>
+          <button class="btn" type="submit" style="background:${isArchive ? '#0e6b5f' : '#b91c1c'};border-color:${isArchive ? '#0e6b5f' : '#b91c1c'}">${isArchive ? 'أرشف الملف' : 'احذف نهائيًا'}</button>
         </form>
         <a class="btn btn-outline" href="${isUser ? '/app/staff' : '/app/patients'}">إلغاء</a>
       </div>

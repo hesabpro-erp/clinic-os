@@ -48,7 +48,9 @@ export function brandLockup({ size = 26, wordmark = true, href = '/' } = {}) {
 export function langSwitch(path = '/') {
   const en = isEn();
   const q = (code) => `/lang/${code}?next=${encodeURIComponent(path)}`;
-  const label = en ? 'عربي' : 'EN';
+  // numeric entities keep the label out of the dictionary pass: it must render in its
+  // own script, never translated to "Arabic"
+  const label = en ? '&#1593;&#1585;&#1576;&#1610;' : 'EN';
   const target = en ? 'ar' : 'en';
   return `<span class="lang-switch" role="group" aria-label="Language">
     <a class="on" href="${q(target)}" hreflang="${target}" title="${en ? 'العربية' : 'English'}">${label}</a>

@@ -139,8 +139,9 @@ export function patientsList() {
     `SELECT p.*,
             (SELECT count(*) FROM visits v WHERE v.patient_id = p.id) AS visits,
             (SELECT max(created_at) FROM visits v WHERE v.patient_id = p.id) AS last_visit,
-            (SELECT coalesce(sum(total - paid),0) FROM invoices i WHERE i.patient_id = p.id) AS due
-     FROM patients p ORDER BY p.id DESC`
+            (SELECT coalesce(sum(total - paid),0) FROM invoices i WHERE i.patient_id = p.id) AS due,
+            (SELECT count(*) FROM invoices i WHERE i.patient_id = p.id) AS invoice_count
+     FROM patients p WHERE coalesce(p.archived, 0) = 0 ORDER BY p.id DESC`
   );
 }
 
@@ -149,7 +150,7 @@ export function patientById(id) {
 }
 
 export function patientStats() {
-  const total = one('SELECT count(*) AS n FROM patients').n;
+  const total = one('SELECT count(*) AS n FROM patients WHERE coalesce(archived, 0) = 0').n;
   const month = one(
     "SELECT count(*) AS n FROM patients WHERE substr(created_at,1,7) = ?",
     todayIso().slice(0, 7)

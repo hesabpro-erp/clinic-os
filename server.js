@@ -241,6 +241,7 @@ const server = http.createServer(async (req, res) => {
             stats: q.patientStats(),
             query: url.searchParams.get('q') || '',
             flash: msg,
+            error: err,
           })
         );
         return;
@@ -251,7 +252,8 @@ const server = http.createServer(async (req, res) => {
         const id = Number(url.searchParams.get('id') || 0);
         const row = kind === 'user' ? one('SELECT * FROM users WHERE id = ?', id) : one('SELECT * FROM patients WHERE id = ?', id);
         if (!row) { redirect(res, kind === 'user' ? '/app/staff' : '/app/patients'); return; }
-        sendHtml(res, admin.confirmDeletePage({ user, kind, row }));
+        const action = url.searchParams.get('action') === 'archive' ? 'archive' : 'delete';
+        sendHtml(res, admin.confirmDeletePage({ user, kind, row, action }));
         return;
       }
       if (pathname === '/app/staff' && req.method === 'GET') {
@@ -294,13 +296,34 @@ const server = http.createServer(async (req, res) => {
         const b = await readBody(req);
         const id = Number(b.get('id') || 0);
         const target = one('SELECT * FROM patients WHERE id = ?', id);
-        if (target) {
-          run('DELETE FROM appointments WHERE patient_id = ?', id);
-          run('DELETE FROM visits WHERE patient_id = ?', id);
-          run('DELETE FROM invoices WHERE patient_id = ?', id);
-          run('DELETE FROM patients WHERE id = ?', id);
+        if (!target) {
+          redirect(res, '/app/patients?err=' + encodeURIComponent('الملف غير موجود'));
+          return;
         }
-        redirect(res, '/app/patients?msg=' + encodeURIComponent(target ? `تم حذف ملف ${target.name}` : 'الملف غير موجود'));
+        // a file with invoices is a financial record: refuse, say what is in the way,
+        // and offer archive instead of removal
+        const inv = one('SELECT count(*) AS n FROM invoices WHERE patient_id = ?', id).n;
+        if (inv > 0) {
+          redirect(res, '/app/patients?err=' + encodeURIComponent(`مش ممكن نحذف ملف ${target.name}: عليه ${inv} فاتورة، والفواتير لازم تفضل محفوظة. استخدم أرشفة الملف بدل الحذف.`));
+          return;
+        }
+        run('DELETE FROM appointments WHERE patient_id = ?', id);
+        run('DELETE FROM visits WHERE patient_id = ?', id);
+        run('DELETE FROM patients WHERE id = ?', id);
+        redirect(res, '/app/patients?msg=' + encodeURIComponent(`تم حذف ملف ${target.name}`));
+        return;
+      }
+
+      if (pathname === '/app/patients/archive' && req.method === 'POST') {
+        const b = await readBody(req);
+        const id = Number(b.get('id') || 0);
+        const target = one('SELECT * FROM patients WHERE id = ?', id);
+        if (!target) {
+          redirect(res, '/app/patients?err=' + encodeURIComponent('الملف غير موجود'));
+          return;
+        }
+        run('UPDATE patients SET archived = 1 WHERE id = ?', id);
+        redirect(res, '/app/patients?msg=' + encodeURIComponent(`تم أرشفة ملف ${target.name} — الفواتير والزيارات محفوظة`));
         return;
       }
       if (pathname === '/app/patients/new' && req.method === 'POST') {
