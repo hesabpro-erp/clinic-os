@@ -87,4 +87,6 @@ export default {
   'متابعة حشو ضرس': 'Molar filling follow-up',
   'اسم الدواء والجرعة ومدة الاستخدام': 'Medicine name, dose and duration',
   'مثال: التهاب حلق حاد': 'e.g. acute sore throat',
+  'مريم فؤاد': 'Mariam Fouad',
+  'مريم فؤاد — 0111 909 4455': 'Mariam Fouad — 0111 909 4455',
 };

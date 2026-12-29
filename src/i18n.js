@@ -81,10 +81,10 @@ function translateText(text) {
   return text;
 }
 
-const ATTRS = ['title', 'placeholder', 'alt', 'aria-label', 'data-label', 'value'];
+const ATTRS = ['title', 'placeholder', 'alt', 'aria-label', 'data-label', 'value', 'content'];
 
 function translateAttrs(tag) {
-  return tag.replace(/\s(title|placeholder|alt|aria-label|data-label|value)="([^"]*)"/g, (m, name, val) => {
+  return tag.replace(/\s(title|placeholder|alt|aria-label|data-label|value|content)="([^"]*)"/g, (m, name, val) => {
     if (!AR_RE.test(val)) return m;
     return ` ${name}="${translateText(val)}"`;
   });

@@ -178,7 +178,7 @@ export function appointmentsPage({ user, rows, stats, day, flash }) {
               <td><div class="cell-strong">${esc(a.patient)}</div><div class="cell-muted">${esc(a.phone)}</div></td>
               <td class="cell-muted">${esc(a.doctor)} · ${esc(a.specialty)}</td>
               <td class="cell-muted">${esc(a.kind)}</td>
-              <td>${esc(money(a.fee))}</td>
+              <td class="money">${esc(money(a.fee))}</td>
               <td>${chip(a.status)}</td>
               <td class="inline-actions">
                 ${
@@ -374,8 +374,8 @@ export function invoicesPage({ user, invoices, summary, flash }) {
               <td>${esc(i.patient)}</td>
               <td class="cell-muted">${esc(i.doctor || '—')}</td>
               <td class="cell-muted">${esc(arDateTime(i.created_at))}</td>
-              <td class="cell-strong">${esc(money(i.total))}</td>
-              <td>${esc(money(i.paid))}</td>
+              <td class="money cell-strong">${esc(money(i.total))}</td>
+              <td class="money">${esc(money(i.paid))}</td>
               <td class="cell-muted">${esc(i.method)}</td>
               <td>${chip(i.status)}</td>
             </tr>`
@@ -574,12 +574,12 @@ export function staffPage({ user, staff, counts, flash, error }) {
     ${kpi('أطباء وفريق', num(counts.staff), 'دخول لوحة التحكم والتطبيق')}
     ${kpi('مرضى', num(counts.patients), 'تطبيق المريض فقط', '')}
   </div>
-  <div class="two-col">
+  <div class="staff-stack">
     <div class="card">
       <div class="card-head"><h3>المستخدمون والصلاحيات</h3><span class="muted">${num(counts.total)} حساب</span></div>
       <div class="table-wrap">
         <table class="data">
-          <thead><tr><th>الاسم</th><th>البريد</th><th>الدور</th><th>الصلاحية</th><th></th></tr></thead>
+          <thead><tr><th>الاسم</th><th>البريد</th><th>الصلاحية</th><th>الوصول</th><th></th></tr></thead>
           <tbody>
             ${staff.map((u) => `<tr>
               <td><div class="cell-strong">${esc(u.name)}</div><div class="cell-muted">${esc(u.job_title)}</div></td>
@@ -597,7 +597,7 @@ export function staffPage({ user, staff, counts, flash, error }) {
       </div>
       <p class="cell-muted" style="margin-top:10px">مش ممكن تحذف حسابك الحالي، ولا آخر مدير على النظام.</p>
     </div>
-    <div class="card">
+    <div class="card add-user">
       <div class="card-head"><h3>إضافة مستخدم</h3></div>
       <form method="post" action="/app/staff" class="m-stack">
         <div class="field"><label for="sn">الاسم</label><input id="sn" name="name" required placeholder="اسم المستخدم" /></div>

@@ -3,7 +3,7 @@
 const BASE = process.argv[2] || 'http://localhost:3000';
 
 const ADMIN = ['/', '/login', '/app', '/app/patients', '/app/patients/new', '/app/appointments', '/app/reception',
-  '/app/visits', '/app/visits/new', '/app/doctors', '/app/invoices', '/app/lab', '/app/messages', '/app/reports', '/app/settings'];
+  '/app/visits', '/app/visits/new', '/app/doctors', '/app/staff', '/app/invoices', '/app/lab', '/app/messages', '/app/reports', '/app/settings'];
 const AGENT = ['/m/doctor'];
 const CLIENT = ['/m/patient'];
 

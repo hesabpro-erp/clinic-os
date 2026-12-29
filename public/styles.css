@@ -390,7 +390,8 @@ textarea {
   display: grid;
   grid-template-columns: repeat(4, 1fr);
   gap: 22px;
-  padding-inline-end: 268px;
+  /* the hero phone mock hangs into this strip: keep its 330px lane clear */
+  padding-inline-end: 330px;
 }
 
 .product-card {
@@ -1465,17 +1466,20 @@ table.data tbody tr:hover {
 
 /* ---------------- Responsive ---------------- */
 
+/* the mock hangs over the strip, so it only shows while the hero is two columns
+   and the cards keep their 330px lane clear */
+@media (max-width: 1180px) {
+  .phone-mock,
+  .hero-phone {
+    display: none;
+  }
+}
+
 @media (max-width: 1080px) {
   .hero-inner {
     grid-template-columns: 1fr;
     min-height: 0;
     padding-bottom: 26px;
-  }
-  .phone-mock {
-    display: none;
-  }
-  .hero-phone {
-    display: none;
   }
   .products-strip {
     padding-top: 30px;
@@ -2267,6 +2271,8 @@ html[dir="ltr"] .hero-copy { text-align: left; }
 /* ---------- wide tables become stacked cards on phones ---------- */
 @media (max-width: 560px) {
   .table-wrap { overflow: visible; }
+  /* the 640px floor belongs to the scrolling table, not to the stacked-card form */
+  .table-wrap table.data { min-width: 0; }
   .table-wrap table.data, .table-wrap tbody, .table-wrap tr, .table-wrap td { display: block; width: 100%; }
   .table-wrap thead { display: none; }
   .table-wrap tr { border: 1px solid var(--line); border-radius: 12px; margin-bottom: 10px; padding: 4px 12px; background: #fff; }
@@ -2361,6 +2367,11 @@ html[dir="ltr"] .hero-copy { text-align: left; }
 .demo-line { display: block; }
 .demo-line small { display: block; font-size: 12px; color: #64748b; margin-top: 2px; }
 .demo-note { display: block; font-size: 12px; color: #64748b; margin-top: 4px; }
+.demo-cred { font-family: ui-monospace, monospace; font-size: 12px; color: #475569; margin-top: 2px; white-space: nowrap; }
+@media (max-width: 430px) {
+  .demo-btn { padding: 9px 10px; }
+  .demo-cred { font-size: 11px; letter-spacing: -0.1px; }
+}
 
 /* login: the lockup sits on the dark photo panel, so give it a light treatment */
 .auth-brand { display: inline-block; padding: 8px 14px; border-radius: 14px; background: rgba(255,255,255,.92); }
@@ -2402,3 +2413,15 @@ html[dir="ltr"] .hero-copy { text-align: left; }
 
 .patients-table th:nth-child(3), .patients-table td:nth-child(3) { min-width: 92px; }
 .patients-table th, .patients-table td { white-space: nowrap; }
+
+/* the users table needs the full width: five columns do not fit beside a form */
+.staff-stack { display: grid; gap: var(--s4); }
+.staff-stack .add-user { max-width: 640px; }
+
+/* money never splits between the number and the currency */
+.chip, .kpi .v, .money, td.money, th.money { white-space: nowrap; }
+
+/* between 760 and 900 the five nav links plus the actions were wider than the bar */
+@media (max-width: 900px) {
+  .nav-links { display: none; }
+}

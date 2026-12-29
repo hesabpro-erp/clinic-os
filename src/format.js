@@ -13,14 +13,16 @@ const DAYS = ['الأحد', 'الاثنين', 'الثلاثاء', 'الأربع�
 const nf = new Intl.NumberFormat('en-US', { maximumFractionDigits: 0 });
 const nf2 = new Intl.NumberFormat('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
+// A money value is one unit: number and currency are joined by a non-breaking space
+// so a tight column can never wrap between them.
 export function money(value, currency) {
   const n = Number(value || 0);
-  return `${nf.format(n)} ${currency || (isEn() ? 'EGP' : 'ج')}`;
+  return `${nf.format(n)}\u00a0${currency || (isEn() ? 'EGP' : 'ج')}`;
 }
 
 export function money2(value, currency = 'ج') {
   const n = Number(value || 0);
-  return `${nf2.format(n)} ${currency}`;
+  return `${nf2.format(n)}\u00a0${currency}`;
 }
 
 export function num(value) {
