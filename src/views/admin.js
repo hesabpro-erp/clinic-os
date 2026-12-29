@@ -1,14 +1,16 @@
 import { adminShell, esc, icon } from './layout.js';
 import { money, num, arDateTime, arDayMonth, arWeekday, arClock, ageFromYear, todayIso } from '../format.js';
+import { APPT_STATUS, APPT_KIND, INV_STATUS, INV_METHOD, LAB_STATUS, MSG_STATUS, label } from '../enums.js';
 
-const GREEN = ['مكتمل', 'جاهز', 'مدفوعة', 'تم الرد'];
-const AMBER = ['في الانتظار', 'قيد التنفيذ', 'مدفوع جزئيًا', 'جديد'];
-const NAVY = ['مؤكد', 'مطلوب', 'مقروء'];
-const RED = ['ملغي', 'لم يحضر', 'غير مدفوعة'];
+const GREEN = ['completed', 'ready', 'paid', 'replied'];
+const AMBER = ['waiting', 'in_progress', 'partial', 'new'];
+const NAVY = ['confirmed', 'requested', 'read'];
+const RED = ['cancelled', 'no_show', 'unpaid'];
 
-function chip(status) {
-  const cls = GREEN.includes(status) ? '' : AMBER.includes(status) ? 'amber' : NAVY.includes(status) ? 'navy' : RED.includes(status) ? 'red' : 'grey';
-  return `<span class="chip ${cls}">${esc(status)}</span>`;
+// A chip takes a stored code and shows its label; the colour follows the code.
+function chip(code, map) {
+  const cls = GREEN.includes(code) ? '' : AMBER.includes(code) ? 'amber' : NAVY.includes(code) ? 'navy' : RED.includes(code) ? 'red' : 'grey';
+  return `<span class="chip ${cls}">${esc(map ? label(map, code) : code)}</span>`;
 }
 
 function kpi(label, value, hint = '', tone = '') {
@@ -183,20 +185,20 @@ export function appointmentsPage({ user, rows, stats, day, flash }) {
               <td class="cell-muted">#${esc(num(a.queue_no))}</td>
               <td><div class="cell-strong">${esc(a.patient)}</div><div class="cell-muted">${esc(a.phone)}</div></td>
               <td class="cell-muted">${esc(a.doctor)} · ${esc(a.specialty)}</td>
-              <td class="cell-muted">${esc(a.kind)}</td>
+              <td class="cell-muted">${esc(label(APPT_KIND, a.kind))}</td>
               <td class="money">${esc(money(a.fee))}</td>
-              <td>${chip(a.status)}</td>
+              <td>${chip(a.status, APPT_STATUS)}</td>
               <td class="inline-actions">
                 ${
-                  a.status === 'مؤكد'
-                    ? `<form method="post" action="/app/appointments/status"><input type="hidden" name="id" value="${a.id}" /><input type="hidden" name="status" value="في الانتظار" /><button class="btn btn-sm btn-outline" type="submit">تأكيد الحضور</button></form>`
-                    : a.status === 'في الانتظار'
+                  a.status === 'confirmed'
+                    ? `<form method="post" action="/app/appointments/status"><input type="hidden" name="id" value="${a.id}" /><input type="hidden" name="status" value="waiting" /><button class="btn btn-sm btn-outline" type="submit">تأكيد الحضور</button></form>`
+                    : a.status === 'waiting'
                       ? `<a class="btn btn-sm" href="/app/visits">بدء الكشف</a>`
                       : ''
                 }
                 ${
-                  a.status === 'مؤكد' || a.status === 'في الانتظار'
-                    ? `<form method="post" action="/app/appointments/status"><input type="hidden" name="id" value="${a.id}" /><input type="hidden" name="status" value="ملغي" /><button class="btn btn-sm btn-outline" type="submit">إلغاء</button></form>`
+                  a.status === 'confirmed' || a.status === 'waiting'
+                    ? `<form method="post" action="/app/appointments/status"><input type="hidden" name="id" value="${a.id}" /><input type="hidden" name="status" value="cancelled" /><button class="btn btn-sm btn-outline" type="submit">إلغاء</button></form>`
                     : ''
                 }
               </td>
@@ -230,10 +232,10 @@ export function receptionPage({ user, queue, stats, patients, doctors, flash, er
             <div class="who">${esc(a.patient)}</div>
             <div class="meta">${esc(a.doctor)} · ${esc(a.specialty)} · ${esc(a.time)}</div>
           </div>
-          <div class="cell-muted">${esc(a.kind)} · ${esc(money(a.fee))}</div>
+          <div class="cell-muted">${esc(label(APPT_KIND, a.kind))} · ${esc(money(a.fee))}</div>
           <div class="inline-actions">
             <a class="btn btn-sm" href="/app/visits">دخل</a>
-            <form method="post" action="/app/appointments/status"><input type="hidden" name="id" value="${a.id}" /><input type="hidden" name="status" value="لم يحضر" /><button class="btn btn-sm btn-outline" type="submit">لم يحضر</button></form>
+            <form method="post" action="/app/appointments/status"><input type="hidden" name="id" value="${a.id}" /><input type="hidden" name="status" value="no_show" /><button class="btn btn-sm btn-outline" type="submit">لم يحضر</button></form>
           </div>
         </div>`
         )
@@ -382,8 +384,8 @@ export function invoicesPage({ user, invoices, summary, flash }) {
               <td class="cell-muted">${esc(arDateTime(i.created_at))}</td>
               <td class="money cell-strong">${esc(money(i.total))}</td>
               <td class="money">${esc(money(i.paid))}</td>
-              <td class="cell-muted">${esc(i.method)}</td>
-              <td>${chip(i.status)}</td>
+              <td class="cell-muted">${esc(label(INV_METHOD, i.method))}</td>
+              <td>${chip(i.status, INV_STATUS)}</td>
             </tr>`
             )
             .join('\n          ')}
@@ -419,11 +421,11 @@ export function labPage({ user, tests, summary, flash }) {
               <td class="cell-muted">${esc(t.doctor)}</td>
               <td>${esc(t.test)}</td>
               <td class="cell-muted">${esc(arDateTime(t.requested_at))}</td>
-              <td>${chip(t.status)}</td>
+              <td>${chip(t.status, LAB_STATUS)}</td>
               <td class="cell-muted">${esc(t.result || '—')}</td>
               <td>
                 ${
-                  t.status !== 'جاهز'
+                  t.status !== 'ready'
                     ? `<form method="post" action="/app/lab/ready"><input type="hidden" name="id" value="${t.id}" /><button class="btn btn-sm btn-outline" type="submit">تحديث النتيجة</button></form>`
                     : `<span class="cell-muted">${esc(t.ready_at ? arDayMonth(t.ready_at.slice(0, 10)) : '')}</span>`
                 }
@@ -458,9 +460,9 @@ export function messagesPage({ user, messages, summary, flash }) {
         </div>
         <div class="cell-muted">${esc(m.channel)} · ${esc(m.phone)}<br />${esc(arDateTime(m.created_at))}</div>
         <div class="inline-actions">
-          ${chip(m.status)}
+          ${chip(m.status, MSG_STATUS)}
           ${
-            m.status !== 'تم الرد'
+            m.status !== 'replied'
               ? `<form method="post" action="/app/messages/reply"><input type="hidden" name="id" value="${m.id}" /><button class="btn btn-sm btn-outline" type="submit">تم الرد</button></form>`
               : ''
           }
@@ -513,11 +515,11 @@ export function reportsPage({ user, series, byDoctor, diagnoses, paymentMix, att
         .join('\n      ')}
       <div class="card-head" style="margin-top:18px"><h3>حالات المواعيد</h3></div>
       ${attendance
-        .map((a) => `<div class="stat-line"><span>${chip(a.status)}</span><b>${esc(num(a.n))} · ${esc(Math.round((a.n / totalVisits) * 100))}%</b></div>`)
+        .map((a) => `<div class="stat-line"><span>${chip(a.status, APPT_STATUS)}</span><b>${esc(num(a.n))} · ${esc(Math.round((a.n / totalVisits) * 100))}%</b></div>`)
         .join('\n      ')}
       <div class="card-head" style="margin-top:18px"><h3>طرق الدفع</h3></div>
       ${paymentMix
-        .map((p) => `<div class="stat-line"><span>${esc(p.method)}</span><b>${esc(money(p.amount))} · ${esc(num(p.n))} فاتورة</b></div>`)
+        .map((p) => `<div class="stat-line"><span>${esc(label(INV_METHOD, p.method))}</span><b>${esc(money(p.amount))} · ${esc(num(p.n))} فاتورة</b></div>`)
         .join('\n      ')}
     </div>
   </div>`;

@@ -69,7 +69,7 @@ const PATIENTS = [
   ['ياسر عبد الحميد', '0127 556 3344', 'ذكر', 1963, 'أسيوط', 'A-', 'متابعة سكري'],
 ];
 
-const KINDS = ['كشف', 'استشارة', 'متابعة'];
+const KINDS = ['exam', 'consultation', 'follow_up'];
 const DIAGNOSES = [
   'التهاب حلق حاد', 'نزلة معوية', 'ارتفاع ضغط الدم', 'التهاب الأذن الوسطى',
   'حساسية جلدية', 'نزلة برد فيروسية', 'تسوس ضرس علوي', 'خشونة مبكرة بالركبة',
@@ -176,10 +176,10 @@ export function seed() {
   const missAt = new Set();
   for (let k = 0; k < 28; k++) missAt.add(Math.round(k * missEvery));
   pastRows.forEach((row, j) => {
-    const status = missAt.has(j) ? (j % 5 === 0 ? 'لم يحضر' : 'ملغي') : 'مكتمل';
+    const status = missAt.has(j) ? (j % 5 === 0 ? 'no_show' : 'cancelled') : 'completed';
     const created = new Date(`${row.day}T${row.slot}:00`);
     const res = insAppt.run(row.patientId, row.doctorId, row.day, row.slot, row.kind, status, row.queue, row.fee, '', created.toISOString());
-    if (status === 'مكتمل') {
+    if (status === 'completed') {
       completedIds.push({ id: Number(res.lastInsertRowid), day: row.day, slot: row.slot, doctorId: row.doctorId, patientId: row.patientId, fee: row.fee });
     }
   });
@@ -187,10 +187,10 @@ export function seed() {
   // --- today: exactly 36 appointments, 8 waiting, 14 completed, 12 upcoming, 2 cancelled ---
   const today = isoDay(0);
   const todayPlan = [
-    { doctor: 1, time: '10:30', patient: 1, kind: 'كشف' },
-    { doctor: 1, time: '11:00', patient: 2, kind: 'كشف' },
-    { doctor: 2, time: '11:00', patient: 3, kind: 'كشف' },
-    { doctor: 3, time: '12:15', patient: 4, kind: 'استشارة' },
+    { doctor: 1, time: '10:30', patient: 1, kind: 'exam' },
+    { doctor: 1, time: '11:00', patient: 2, kind: 'exam' },
+    { doctor: 2, time: '11:00', patient: 3, kind: 'exam' },
+    { doctor: 3, time: '12:15', patient: 4, kind: 'consultation' },
   ];
   const START = { 1: '10:30', 2: '11:00', 3: '12:15' };
   const used = new Set(todayPlan.map((r) => `${r.doctor}-${r.time}`));
@@ -207,7 +207,7 @@ export function seed() {
   }
   todayPlan.sort((a, b) => a.time.localeCompare(b.time));
 
-  const todayStatus = (i) => (i < 14 ? 'مكتمل' : i < 22 ? 'في الانتظار' : i < 34 ? 'مؤكد' : 'ملغي');
+  const todayStatus = (i) => (i < 14 ? 'completed' : i < 22 ? 'waiting' : i < 34 ? 'confirmed' : 'cancelled');
   const todayQueue = {};
   todayPlan.forEach((row, i) => {
     todayQueue[row.doctor] = (todayQueue[row.doctor] || 0) + 1;
@@ -215,7 +215,7 @@ export function seed() {
     const status = todayStatus(i);
     const created = new Date(`${today}T${row.time}:00`);
     const res = insAppt.run(row.patient, row.doctor, today, row.time, row.kind, status, todayQueue[row.doctor], fee, '', created.toISOString());
-    if (status === 'مكتمل') completedIds.push({ id: Number(res.lastInsertRowid), day: today, slot: row.time, doctorId: row.doctor, patientId: row.patient, fee });
+    if (status === 'completed') completedIds.push({ id: Number(res.lastInsertRowid), day: today, slot: row.time, doctorId: row.doctor, patientId: row.patient, fee });
   });
 
   // --- visits + invoices for completed appointments ---
@@ -231,8 +231,8 @@ export function seed() {
     // arrears belong to a few files, not to the whole clinic: most invoices settle in full
     const canOwe = c.patientId % 7 === 0;
     const paid = canOwe ? (roll > 0.8 ? 0 : roll > 0.65 ? Math.round(c.fee / 2) : c.fee) : c.fee;
-    const status = paid >= c.fee ? 'مدفوعة' : paid > 0 ? 'مدفوع جزئيًا' : 'غير مدفوعة';
-    const method = paid > 0 ? (rand() > 0.55 ? 'كاش' : 'فيزا') : 'آجل';
+    const status = paid >= c.fee ? 'paid' : paid > 0 ? 'partial' : 'unpaid';
+    const method = paid > 0 ? (rand() > 0.55 ? 'cash' : 'card') : 'credit';
     insInvoice.run(`INV-${1000 + invoiceSeq}`, c.patientId, visitId, c.fee, paid, status, method, when.toISOString());
   }
 
@@ -241,10 +241,10 @@ export function seed() {
   for (let i = 0; i < 9; i++) {
     const doctorId = (i % 6) + 1;
     const slot = SLOTS[(i * 4 + 11) % SLOTS.length];
-    insAppt.run(((i * 5) % PATIENTS.length) + 2, doctorId, tomorrow, slot, KINDS[i % 3], 'مؤكد', i + 1, DOCTORS[doctorId - 1][6], '', new Date(`${tomorrow}T${slot}:00`).toISOString());
+    insAppt.run(((i * 5) % PATIENTS.length) + 2, doctorId, tomorrow, slot, KINDS[i % 3], 'confirmed', i + 1, DOCTORS[doctorId - 1][6], '', new Date(`${tomorrow}T${slot}:00`).toISOString());
   }
   const thursday = isoDay(nextWeekdayIndex(4));
-  insAppt.run(1, 3, thursday, '18:00', 'متابعة', 'مؤكد', 4, 400, 'متابعة حشو ضرس', new Date(`${thursday}T18:00:00`).toISOString());
+  insAppt.run(1, 3, thursday, '18:00', 'follow_up', 'confirmed', 4, 400, 'متابعة حشو ضرس', new Date(`${thursday}T18:00:00`).toISOString());
 
   // --- lab tests: 4 ready today, rest earlier or pending ---
   const insLab = db.prepare(
@@ -257,14 +257,14 @@ export function seed() {
     requested.setDate(requested.getDate() - (i < 4 ? 0 : 1 + (i % 11)));
     requested.setHours(9 + (i % 8), 15, 0, 0);
     const isToday = i < 4;
-    const status = isToday ? 'جاهز' : i < 9 ? 'قيد التنفيذ' : i < 14 ? 'مطلوب' : 'جاهز';
-    const ready = status === 'جاهز' ? new Date(requested.getTime() + 1000 * 60 * 95) : null;
+    const status = isToday ? 'ready' : i < 9 ? 'in_progress' : i < 14 ? 'requested' : 'ready';
+    const ready = status === 'ready' ? new Date(requested.getTime() + 1000 * 60 * 95) : null;
     insLab.run(
       patientId,
       doctorId,
       LAB_TESTS[i % LAB_TESTS.length],
       status,
-      status === 'جاهز' ? LAB_RESULTS[i % LAB_RESULTS.length] : '',
+      status === 'ready' ? LAB_RESULTS[i % LAB_RESULTS.length] : '',
       requested.toISOString(),
       ready ? ready.toISOString() : null
     );
@@ -275,18 +275,18 @@ export function seed() {
     'INSERT INTO messages (patient_id, channel, subject, body, status, created_at) VALUES (?, ?, ?, ?, ?, ?)'
   );
   const MESSAGES = [
-    [1, 'واتساب', 'تأكيد موعد الخميس', 'مساء الخير، عايزة أأكد موعد الخميس الساعة 6 مع د. سارة.', 'جديد'],
-    [3, 'اتصال', 'استفسار عن سعر الكشف', 'اتصلت تسأل عن سعر كشف الأطفال وهل متاح يوم السبت.', 'جديد'],
-    [7, 'واتساب', 'نتيجة تحليل الدم', 'ممكن تبعتولي نتيجة تحليل صورة الدم على الواتساب؟', 'مقروء'],
-    [12, 'الموقع', 'إعادة جدولة', 'محتاج أأجل موعد بكرة لآخر الأسبوع بسبب الشغل.', 'جديد'],
-    [4, 'واتساب', 'روشتة الضغط', 'الروشتة خلصت، محتاج أعيد الكشف ولا أقدر أجدد الدوا؟', 'تم الرد'],
-    [18, 'اتصال', 'شكوى انتظار', 'الانتظار كان طويل يوم الأحد، يا ريت تنظمولنا المواعيد.', 'تم الرد'],
-    [9, 'الموقع', 'حجز أول مرة', 'عايزة أحجز أول موعد لابني عند د. منى عادل.', 'جديد'],
-    [22, 'واتساب', 'تأكيد تحاليل', 'التحاليل المطلوبة صايمة ولا فطار؟', 'مقروء'],
-    [15, 'الموقع', 'تأجيل زيارة', 'مش هقدر أجي النهاردة، أعمل إيه؟', 'تم الرد'],
-    [27, 'واتساب', 'استفسار تأمين', 'هل العيادة بتتعامل مع تأمين مصر للتأمين؟', 'جديد'],
-    [5, 'اتصال', 'متابعة أطفال', 'عايزة أحجز متابعة للتطعيم الرباعي.', 'مقروء'],
-    [30, 'الموقع', 'طلب تقرير', 'محتاج تقرير طبي للحصول على إجازة مرضية.', 'جديد'],
+    [1, 'واتساب', 'تأكيد موعد الخميس', 'مساء الخير، عايزة أأكد موعد الخميس الساعة 6 مع د. سارة.', 'new'],
+    [3, 'اتصال', 'استفسار عن سعر الكشف', 'اتصلت تسأل عن سعر كشف الأطفال وهل متاح يوم السبت.', 'new'],
+    [7, 'واتساب', 'نتيجة تحليل الدم', 'ممكن تبعتولي نتيجة تحليل صورة الدم على الواتساب؟', 'read'],
+    [12, 'الموقع', 'إعادة جدولة', 'محتاج أأجل موعد بكرة لآخر الأسبوع بسبب الشغل.', 'new'],
+    [4, 'واتساب', 'روشتة الضغط', 'الروشتة خلصت، محتاج أعيد الكشف ولا أقدر أجدد الدوا؟', 'replied'],
+    [18, 'اتصال', 'شكوى انتظار', 'الانتظار كان طويل يوم الأحد، يا ريت تنظمولنا المواعيد.', 'replied'],
+    [9, 'الموقع', 'حجز أول مرة', 'عايزة أحجز أول موعد لابني عند د. منى عادل.', 'new'],
+    [22, 'واتساب', 'تأكيد تحاليل', 'التحاليل المطلوبة صايمة ولا فطار؟', 'read'],
+    [15, 'الموقع', 'تأجيل زيارة', 'مش هقدر أجي النهاردة، أعمل إيه؟', 'replied'],
+    [27, 'واتساب', 'استفسار تأمين', 'هل العيادة بتتعامل مع تأمين مصر للتأمين؟', 'new'],
+    [5, 'اتصال', 'متابعة أطفال', 'عايزة أحجز متابعة للتطعيم الرباعي.', 'read'],
+    [30, 'الموقع', 'طلب تقرير', 'محتاج تقرير طبي للحصول على إجازة مرضية.', 'new'],
   ];
   MESSAGES.forEach((m, i) => {
     const at = new Date();
@@ -311,9 +311,9 @@ export function seed() {
 
   const stats = one(
     `SELECT count(*) AS total,
-            sum(CASE WHEN status = 'مكتمل' THEN 1 ELSE 0 END) AS done,
-            sum(CASE WHEN status = 'ملغي' THEN 1 ELSE 0 END) AS cancelled,
-            sum(CASE WHEN status = 'لم يحضر' THEN 1 ELSE 0 END) AS noShow
+            sum(CASE WHEN status = 'completed' THEN 1 ELSE 0 END) AS done,
+            sum(CASE WHEN status = 'cancelled' THEN 1 ELSE 0 END) AS cancelled,
+            sum(CASE WHEN status = 'no_show' THEN 1 ELSE 0 END) AS noShow
      FROM appointments`
   );
   console.log('seeded:', stats);

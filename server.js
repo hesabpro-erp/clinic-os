@@ -2,10 +2,11 @@ import http from 'node:http';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { one, all, run, getSetting, isSeeded } from './src/db.js';
+import { one, all, run, getSetting, isSeeded, migrateEnumCodes } from './src/db.js';
 import { seed } from './src/seed.js';
 import { verifyPassword, hashPassword, signSession, readSession } from './src/auth.js';
 import * as q from './src/queries.js';
+import { APPT_STATUS, label } from './src/enums.js';
 import { landingPage } from './src/views/landing.js';
 import { setLang } from './src/i18n.js';
 import { loginPage } from './src/views/login.js';
@@ -32,6 +33,23 @@ const MIME = {
   '.ico': 'image/x-icon',
   '.json': 'application/json; charset=utf-8',
 };
+
+
+// Failures render a page, never a database string. The exception is logged here and
+// the operator gets a sentence in the language of the page.
+function failurePage(res, { status = 500, heading = 'حدث خطأ', sentence = 'حصل خطأ غير متوقع، ومفيش حاجة اتغيرت. جرّب تاني أو ارجع للصفحة الرئيسية.' } = {}) {
+  sendHtml(
+    res,
+    doc({
+      title: `${heading} · Clinic OS`,
+      body: `<div style="min-height:100vh;display:grid;place-items:center;text-align:center;padding:30px">
+        <div><h1 style="font-size:30px;margin-bottom:10px">${heading}</h1>
+        <p style="color:#64748b;margin:0 0 18px;max-width:420px">${sentence}</p>
+        <a class="btn" href="/">الرئيسية</a></div></div>`,
+    }),
+    status
+  );
+}
 
 function parseCookies(header = '') {
   const out = {};
@@ -131,18 +149,24 @@ function completeVisit({ appointmentId, diagnosis, prescription }) {
     visitId,
     appt.fee,
     0,
-    'غير مدفوعة',
-    'آجل',
+    'unpaid',
+    'credit',
     now
   );
-  run("UPDATE appointments SET status = 'مكتمل' WHERE id = ?", appt.id);
+  run("UPDATE appointments SET status = 'completed' WHERE id = ?", appt.id);
   const patient = one('SELECT name FROM patients WHERE id = ?', appt.patient_id);
   return { ok: true, patient: patient.name };
 }
 
 const server = http.createServer(async (req, res) => {
   const url = new URL(req.url, `http://${req.headers.host || 'localhost'}`);
-  const pathname = decodeURIComponent(url.pathname);
+  // A mangled link must land on the 404 page, not throw before the handler can answer.
+  let pathname;
+  try {
+    pathname = decodeURIComponent(url.pathname);
+  } catch {
+    pathname = url.pathname;
+  }
   const msg = url.searchParams.get('msg') || '';
   const err = url.searchParams.get('err') || '';
 
@@ -307,6 +331,11 @@ const server = http.createServer(async (req, res) => {
           redirect(res, '/app/patients?err=' + encodeURIComponent(`مش ممكن نحذف ملف ${target.name}: عليه ${inv} فاتورة، والفواتير لازم تفضل محفوظة. استخدم أرشفة الملف بدل الحذف.`));
           return;
         }
+        const lab = one('SELECT count(*) AS n FROM lab_tests WHERE patient_id = ?', id).n;
+        if (lab > 0) {
+          redirect(res, '/app/patients?err=' + encodeURIComponent(`مش ممكن نحذف ملف ${target.name}: عليه ${lab} تحليل معملي، والتحاليل لازم تفضل في سجل المريض. استخدم أرشفة الملف بدل الحذف.`));
+          return;
+        }
         run('DELETE FROM appointments WHERE patient_id = ?', id);
         run('DELETE FROM visits WHERE patient_id = ?', id);
         run('DELETE FROM patients WHERE id = ?', id);
@@ -367,12 +396,12 @@ const server = http.createServer(async (req, res) => {
       if (pathname === '/app/appointments/status' && req.method === 'POST') {
         const body = await readBody(req);
         const status = String(body.get('status') || '');
-        if (!['مؤكد', 'في الانتظار', 'مكتمل', 'ملغي', 'لم يحضر'].includes(status)) {
+        if (!['confirmed', 'waiting', 'completed', 'cancelled', 'no_show'].includes(status)) {
           redirect(res, '/app/appointments');
           return;
         }
         run('UPDATE appointments SET status = ? WHERE id = ?', status, Number(body.get('id')));
-        redirect(res, `/app/appointments?msg=${encodeURIComponent(`تم تحديث حالة الموعد إلى ${status}`)}`);
+        redirect(res, `/app/appointments?msg=${encodeURIComponent(`تم تحديث حالة الموعد إلى ${label(APPT_STATUS, status)}`)}`);
         return;
       }
 
@@ -409,8 +438,8 @@ const server = http.createServer(async (req, res) => {
           doctorId,
           day,
           time,
-          String(body.get('kind') || 'كشف'),
-          'مؤكد',
+          String(body.get('kind') || 'exam'),
+          'confirmed',
           nextQueue(doctorId, day),
           doctor.fee,
           '',
@@ -473,7 +502,7 @@ const server = http.createServer(async (req, res) => {
         const test = one('SELECT * FROM lab_tests WHERE id = ?', id);
         if (test) {
           run(
-            "UPDATE lab_tests SET status = 'جاهز', result = ?, ready_at = ? WHERE id = ?",
+            "UPDATE lab_tests SET status = 'ready', result = ?, ready_at = ? WHERE id = ?",
             `تم رفع نتيجة ${test.test} — ضمن المعدل الطبيعي`,
             new Date().toISOString(),
             id
@@ -490,7 +519,7 @@ const server = http.createServer(async (req, res) => {
 
       if (pathname === '/app/messages/reply' && req.method === 'POST') {
         const body = await readBody(req);
-        run("UPDATE messages SET status = 'تم الرد' WHERE id = ?", Number(body.get('id')));
+        run("UPDATE messages SET status = 'replied' WHERE id = ?", Number(body.get('id')));
         redirect(res, `/app/messages?msg=${encodeURIComponent('تم تسجيل الرد على الرسالة')}`);
         return;
       }
@@ -528,7 +557,7 @@ const server = http.createServer(async (req, res) => {
         return;
       }
 
-      sendHtml(res, doc({ title: 'غير موجود', body: '<p style="padding:40px">الصفحة غير موجودة</p>' }), 404);
+      failurePage(res, { status: 404, heading: 'الصفحة غير موجودة', sentence: 'الرابط اللي فتحته مش موجود في النظام.' });
       return;
     }
 
@@ -575,7 +604,7 @@ const server = http.createServer(async (req, res) => {
       const appt = one('SELECT * FROM appointments WHERE id = ?', Number(body.get('appointment_id')));
       if (!appt) return redirect(res, `/m/doctor?err=${encodeURIComponent('الموعد غير موجود')}`);
       run(
-        "INSERT INTO lab_tests (patient_id, doctor_id, test, status, result, requested_at) VALUES (?, ?, ?, 'مطلوب', '', ?)",
+        "INSERT INTO lab_tests (patient_id, doctor_id, test, status, result, requested_at) VALUES (?, ?, ?, 'requested', '', ?)",
         appt.patient_id,
         appt.doctor_id,
         String(body.get('test') || 'صورة دم كاملة'),
@@ -619,8 +648,8 @@ const server = http.createServer(async (req, res) => {
         doctorId,
         day,
         time,
-        'كشف',
-        'مؤكد',
+        'exam',
+        'confirmed',
         nextQueue(doctorId, day),
         doctor.fee,
         'حجز من تطبيق المريض',
@@ -630,28 +659,49 @@ const server = http.createServer(async (req, res) => {
       return;
     }
 
-    sendHtml(
-      res,
-      doc({
-        title: 'غير موجود · Clinic OS',
-        body: `<div style="min-height:100vh;display:grid;place-items:center;text-align:center;padding:30px">
-          <div><h1 style="font-size:34px">404</h1><p style="color:#64748b;margin:8px 0 18px">الصفحة غير موجودة</p>
-          <a class="btn" href="/">الرئيسية</a></div></div>`,
-      }),
-      404
-    );
+    failurePage(res, { status: 404, heading: 'الصفحة غير موجودة', sentence: 'الرابط اللي فتحته مش موجود في النظام.' });
   } catch (error) {
-    console.error(error);
-    sendHtml(
-      res,
-      doc({
-        title: 'خطأ',
-        body: `<div style="padding:40px"><h1>حدث خطأ</h1><p style="color:#64748b">${String(error.message)}</p><a class="btn" href="/">الرئيسية</a></div>`,
-      }),
-      500
-    );
+    console.error('[clinic-os]', error);
+    const msg = String(error && error.message ? error.message : error);
+    if (/FOREIGN KEY constraint/i.test(msg)) {
+      failurePage(res, {
+        status: 409,
+        heading: 'السجل مرتبط بسجلات تانية',
+        sentence: 'مش ممكن نحذف السجل ده لأنه لسه مرتبط بسجلات تانية في النظام. احذف أو أرشف السجلات المرتبطة الأول.',
+      });
+      return;
+    }
+    if (/UNIQUE constraint/i.test(msg)) {
+      failurePage(res, {
+        status: 409,
+        heading: 'السجل موجود بالفعل',
+        sentence: 'فيه سجل تاني بنفس القيمة دي في النظام، فمفيش حاجة اتغيرت. غيّر القيمة وجرّب تاني.',
+      });
+      return;
+    }
+    if (/CHECK constraint/i.test(msg)) {
+      failurePage(res, {
+        status: 409,
+        heading: 'قيمة غير مسموح بها',
+        sentence: 'القيمة اللي اتبعتت مش من القيم المسموح بها في النظام، ومفيش حاجة اتغيرت.',
+      });
+      return;
+    }
+    failurePage(res, { status: 500 });
   }
 });
+
+// The boot migration runs before the server takes a request: any Arabic label still
+// stored in an enumerated column is mapped to its code, and anything unrecognised is
+// left alone and logged.
+try {
+  const result = migrateEnumCodes();
+  if (result.migrated) {
+    console.log('[enum migration] labels mapped to codes; unrecognised values:', result.log.length);
+  }
+} catch (error) {
+  console.error('[enum migration] failed', error);
+}
 
 server.listen(PORT, () => {
   console.log(`Clinic OS running on http://localhost:${PORT}`);

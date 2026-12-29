@@ -4,12 +4,12 @@ import { todayIso } from './format.js';
 export function todayKpis() {
   const day = todayIso();
   const todayAppointments = one('SELECT count(*) AS n FROM appointments WHERE day = ?', day).n;
-  const waiting = one("SELECT count(*) AS n FROM appointments WHERE day = ? AND status = 'في الانتظار'", day).n;
-  const completedToday = one("SELECT count(*) AS n FROM appointments WHERE day = ? AND status = 'مكتمل'", day).n;
+  const waiting = one("SELECT count(*) AS n FROM appointments WHERE day = ? AND status = 'waiting'", day).n;
+  const completedToday = one("SELECT count(*) AS n FROM appointments WHERE day = ? AND status = 'completed'", day).n;
   const finished = one(
-    "SELECT count(*) AS n FROM appointments WHERE status IN ('مكتمل','ملغي','لم يحضر')"
+    "SELECT count(*) AS n FROM appointments WHERE status IN ('completed','cancelled','no_show')"
   ).n;
-  const completed = one("SELECT count(*) AS n FROM appointments WHERE status = 'مكتمل'").n;
+  const completed = one("SELECT count(*) AS n FROM appointments WHERE status = 'completed'").n;
   const revenueToday = one(
     `SELECT coalesce(sum(total),0) AS v FROM invoices WHERE substr(created_at,1,10) = ?`,
     day
@@ -28,7 +28,7 @@ export function todayKpis() {
 export function dailySeries(days = 14) {
   const rows = all(
     `SELECT day, count(*) AS appointments,
-            sum(CASE WHEN status = 'مكتمل' THEN 1 ELSE 0 END) AS completed
+            sum(CASE WHEN status = 'completed' THEN 1 ELSE 0 END) AS completed
      FROM appointments
      WHERE day >= ? AND day <= ?
      GROUP BY day ORDER BY day`,
@@ -80,7 +80,7 @@ export function featuredToday() {
     img: '/img/clinic-dental.jpg',
     href: '/app/appointments',
   });
-  const ready = one("SELECT count(*) AS n FROM lab_tests WHERE status = 'جاهز' AND substr(ready_at,1,10) = ?", day).n;
+  const ready = one("SELECT count(*) AS n FROM lab_tests WHERE status = 'ready' AND substr(ready_at,1,10) = ?", day).n;
   cards.push({
     kind: 'lab',
     icon: 'flask',
@@ -107,7 +107,7 @@ export function waitingQueue() {
   return all(
     `SELECT a.*, p.name AS patient, p.phone, d.name AS doctor, d.specialty
      FROM appointments a JOIN patients p ON p.id = a.patient_id JOIN doctors d ON d.id = a.doctor_id
-     WHERE a.day = ? AND a.status = 'في الانتظار' ORDER BY a.time`,
+     WHERE a.day = ? AND a.status = 'waiting' ORDER BY a.time`,
     todayIso()
   );
 }
@@ -124,13 +124,13 @@ export function appointmentsFor(day) {
 export function appointmentStats() {
   const day = todayIso();
   const today = one('SELECT count(*) AS n FROM appointments WHERE day = ?', day).n;
-  const waiting = one("SELECT count(*) AS n FROM appointments WHERE day = ? AND status = 'في الانتظار'", day).n;
+  const waiting = one("SELECT count(*) AS n FROM appointments WHERE day = ? AND status = 'waiting'", day).n;
   const week = one(
     'SELECT count(*) AS n FROM appointments WHERE day >= ? AND day <= ?',
     todayIso(0),
     todayIso(6)
   ).n;
-  const cancelled = one("SELECT count(*) AS n FROM appointments WHERE status = 'ملغي'").n;
+  const cancelled = one("SELECT count(*) AS n FROM appointments WHERE status = 'cancelled'").n;
   return { today, waiting, week, cancelled };
 }
 
@@ -164,7 +164,7 @@ export function doctorsList() {
   return all(
     `SELECT d.*,
             (SELECT count(*) FROM appointments a WHERE a.doctor_id = d.id AND a.day = ?) AS today_count,
-            (SELECT count(*) FROM appointments a WHERE a.doctor_id = d.id AND a.status = 'مكتمل') AS total_visits,
+            (SELECT count(*) FROM appointments a WHERE a.doctor_id = d.id AND a.status = 'completed') AS total_visits,
             (SELECT coalesce(sum(total),0) FROM invoices i JOIN visits v ON v.id = i.visit_id WHERE v.doctor_id = d.id) AS revenue
      FROM doctors d ORDER BY d.id`,
     day
@@ -227,7 +227,7 @@ export function labList(limit = 30) {
   return all(
     `SELECT l.*, p.name AS patient, d.name AS doctor
      FROM lab_tests l JOIN patients p ON p.id = l.patient_id JOIN doctors d ON d.id = l.doctor_id
-     ORDER BY CASE l.status WHEN 'مطلوب' THEN 0 WHEN 'قيد التنفيذ' THEN 1 ELSE 2 END, l.requested_at DESC
+     ORDER BY CASE l.status WHEN 'requested' THEN 0 WHEN 'in_progress' THEN 1 ELSE 2 END, l.requested_at DESC
      LIMIT ?`,
     limit
   );
@@ -235,9 +235,9 @@ export function labList(limit = 30) {
 
 export function labSummary() {
   return one(
-    `SELECT sum(CASE WHEN status = 'مطلوب' THEN 1 ELSE 0 END) AS requested,
-            sum(CASE WHEN status = 'قيد التنفيذ' THEN 1 ELSE 0 END) AS running,
-            sum(CASE WHEN status = 'جاهز' THEN 1 ELSE 0 END) AS ready,
+    `SELECT sum(CASE WHEN status = 'requested' THEN 1 ELSE 0 END) AS requested,
+            sum(CASE WHEN status = 'in_progress' THEN 1 ELSE 0 END) AS running,
+            sum(CASE WHEN status = 'ready' THEN 1 ELSE 0 END) AS ready,
             count(*) AS total
      FROM lab_tests`
   );
@@ -247,7 +247,7 @@ export function messagesList(limit = 20) {
   return all(
     `SELECT m.*, p.name AS patient, p.phone
      FROM messages m JOIN patients p ON p.id = m.patient_id
-     ORDER BY CASE m.status WHEN 'جديد' THEN 0 WHEN 'مقروء' THEN 1 ELSE 2 END, m.created_at DESC
+     ORDER BY CASE m.status WHEN 'new' THEN 0 WHEN 'read' THEN 1 ELSE 2 END, m.created_at DESC
      LIMIT ?`,
     limit
   );
@@ -255,8 +255,8 @@ export function messagesList(limit = 20) {
 
 export function messageSummary() {
   return one(
-    `SELECT sum(CASE WHEN status = 'جديد' THEN 1 ELSE 0 END) AS unread,
-            sum(CASE WHEN status = 'تم الرد' THEN 1 ELSE 0 END) AS answered,
+    `SELECT sum(CASE WHEN status = 'new' THEN 1 ELSE 0 END) AS unread,
+            sum(CASE WHEN status = 'replied' THEN 1 ELSE 0 END) AS answered,
             count(*) AS total
      FROM messages`
   );
@@ -296,7 +296,7 @@ export function patientPortal(patientId) {
   const next = one(
     `SELECT a.*, d.name AS doctor, d.specialty, d.room
      FROM appointments a JOIN doctors d ON d.id = a.doctor_id
-     WHERE a.patient_id = ? AND a.day > ? AND a.status IN ('مؤكد','في الانتظار')
+     WHERE a.patient_id = ? AND a.day > ? AND a.status IN ('confirmed','waiting')
      ORDER BY a.day, a.time LIMIT 1`,
     patientId,
     todayIso()
@@ -308,7 +308,7 @@ export function patientPortal(patientId) {
   );
   const lastLab = one(
     `SELECT l.*, d.name AS doctor FROM lab_tests l JOIN doctors d ON d.id = l.doctor_id
-     WHERE l.patient_id = ? ORDER BY CASE l.status WHEN 'جاهز' THEN 0 ELSE 1 END, l.requested_at DESC LIMIT 1`,
+     WHERE l.patient_id = ? ORDER BY CASE l.status WHEN 'ready' THEN 0 ELSE 1 END, l.requested_at DESC LIMIT 1`,
     patientId
   );
   const due = one('SELECT coalesce(sum(total - paid),0) AS v FROM invoices WHERE patient_id = ?', patientId).v;
@@ -333,13 +333,13 @@ export function doctorPortal(doctorId) {
   const today = all(
     `SELECT a.*, p.name AS patient, p.phone
      FROM appointments a JOIN patients p ON p.id = a.patient_id
-     WHERE a.doctor_id = ? AND a.day = ? AND a.status != 'ملغي'
+     WHERE a.doctor_id = ? AND a.day = ? AND a.status != 'cancelled'
      ORDER BY a.time`,
     doctorId,
     todayIso()
   );
   const waiting = one(
-    `SELECT count(*) AS n FROM appointments WHERE doctor_id = ? AND day = ? AND status = 'في الانتظار'`,
+    `SELECT count(*) AS n FROM appointments WHERE doctor_id = ? AND day = ? AND status = 'waiting'`,
     doctorId,
     todayIso()
   ).n;
@@ -351,7 +351,7 @@ export function doctorPortal(doctorId) {
   ).v;
   const patients = one('SELECT count(DISTINCT patient_id) AS n FROM appointments WHERE doctor_id = ?', doctorId).n;
   const labPending = one(
-    `SELECT count(*) AS n FROM lab_tests WHERE doctor_id = ? AND status != 'جاهز'`,
+    `SELECT count(*) AS n FROM lab_tests WHERE doctor_id = ? AND status != 'ready'`,
     doctorId
   ).n;
   return { doctor, today, waiting, earnings, patients, labPending };
