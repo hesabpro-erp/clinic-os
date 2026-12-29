@@ -1,5 +1,7 @@
 // English dictionary for Clinic OS. Keys are the exact Arabic strings used in views or data.
 export default {
+  'اسيوط': 'Assiut',
+  'اسوان': 'Aswan',
   'حذف حساب المستخدم نهائيًا؟': 'Delete this user account permanently?',
   'حذف ملف المريض نهائيًا؟': 'Delete this patient record permanently?',
 
@@ -115,7 +117,7 @@ export default {
   'غير موجود': 'N/A',
   'محتاجة رد': 'Needs a reply',
   'رسائل جديدة': 'New messages',
-  'عليهم مستحقات': 'Outstanding balance',
+  'عليهم مستحقات': 'Patients with unpaid invoices',
   'مفيش حد في الانتظار دلوقتي.': 'Nobody is waiting right now.',
 
   // ---- columns / labels ----
@@ -125,7 +127,7 @@ export default {
   'العنوان': 'Address',
   'التاريخ': 'Date',
   'الوقت': 'Time',
-  'النوع': 'Type',
+  'النوع': 'Gender',
   'الحالة': 'Status',
   'الطريقة': 'Method',
   'التحليل': 'Test',
@@ -396,7 +398,7 @@ export default {
   'السبت - الثلاثاء': 'Saturday – Tuesday',
   'السبت - الأربعاء': 'Saturday – Wednesday',
   'الساعة': 'Time',
-  '← رجوع للصفحة الرئيسية': '← Back to home',
+  'رجوع للصفحة الرئيسية': 'Back to home',
   'الصفحة غير موجودة': 'Page not found',
   'تطبيق الطبيب — قائمة اليوم': 'Doctor app — today’s list',
   'تطبيق المريض — موعدي وروشتي': 'Patient app — my appointment and prescription',

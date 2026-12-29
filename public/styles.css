@@ -2378,3 +2378,15 @@ html[dir="ltr"] .hero-copy { text-align: left; }
 
 .activity-row { grid-template-columns: 1fr 170px 60px; }
 .chart .cap { font-size: 10px; }
+
+.back-arrow { display: inline-block; }
+[dir="rtl"] .back-arrow { transform: scaleX(-1); }
+@media (max-width: 1400px) {
+  .patients-table th:nth-child(4), .patients-table td:nth-child(4) { display: none; }
+}
+@media (max-width: 560px) {
+  .activity-row { grid-template-columns: 1fr auto; row-gap: 2px; }
+  .activity-row .qty { grid-column: 1 / 2; white-space: normal; text-align: start; }
+  .activity-row > div:last-child { grid-column: 2 / 3; grid-row: 1 / span 2; align-self: center; }
+  .activity-head { display: none; }
+}

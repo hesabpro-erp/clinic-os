@@ -3,7 +3,7 @@ import { num } from '../format.js';
 
 const DEMO = [
   { role: 'مدير', name: 'د. أحمد سامي', email: 'admin@clinicos.app', password: 'admin1234', note: 'لوحة تحكم العيادة كاملة' },
-  { role: 'طبيب', name: 'د. أحمد سامي', email: 'staff@clinicos.app', password: 'staff1234', note: 'تطبيق الطبيب — قائمة اليوم' },
+  { role: 'طبيب', name: 'د. هالة سمير', email: 'staff@clinicos.app', password: 'staff1234', note: 'تطبيق الطبيب — قائمة اليوم' },
   { role: 'مريض', name: 'منى خالد', email: 'patient@clinicos.app', password: 'patient1234', note: 'تطبيق المريض — موعدي وروشتي' },
 ];
 
@@ -47,7 +47,7 @@ export function loginPage({ error = '', kpis, next = '' }) {
         </button>`
         ).join('\n        ')}
       </div>
-      <p style="margin-top:14px;font-size:13px;color:#64748b;text-align:center"><a href="/" style="color:#0e6b5f">← رجوع للصفحة الرئيسية</a></p>
+      <p style="margin-top:14px;font-size:13px;color:#64748b;text-align:center"><a href="/" style="color:#0e6b5f"><span class="back-arrow">←</span> رجوع للصفحة الرئيسية</a></p>
     </div>
   </section>
 </div>

@@ -21,7 +21,7 @@ export function nextWeekdayIndex(target) {
 
 const USERS = [
   { name: 'د. أحمد سامي', email: 'admin@clinicos.app', password: 'admin1234', role: 'admin', job_title: 'مدير العيادة', doctor_id: 1 },
-  { name: 'د. أحمد سامي', email: 'staff@clinicos.app', password: 'staff1234', role: 'staff', job_title: 'طبيب باطنة', doctor_id: 1 },
+  { name: 'د. هالة سمير', email: 'staff@clinicos.app', password: 'staff1234', role: 'staff', job_title: 'طبيبة جلدية', doctor_id: 5 },
   { name: 'منى خالد', email: 'patient@clinicos.app', password: 'patient1234', role: 'patient', job_title: 'مريض', patient_id: 1 },
 ];
 
