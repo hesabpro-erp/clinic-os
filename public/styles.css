@@ -2399,3 +2399,6 @@ html[dir="ltr"] .hero-copy { text-align: left; }
 
 .patients-table th:last-child, .patients-table td:last-child { padding-inline-end: 10px; }
 .patients-table { width: 100%; }
+
+.patients-table th:nth-child(3), .patients-table td:nth-child(3) { min-width: 92px; }
+.patients-table th, .patients-table td { white-space: nowrap; }
