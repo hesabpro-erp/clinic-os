@@ -149,6 +149,21 @@ const NAV = [
   ['/app/staff', 'المستخدمون'],
 ];
 
+// A pager for any list that can outgrow its page. The caller supplies the link builder,
+// so every current filter and the language travel with the page number.
+export function pager({ page, pages, hrefFor }) {
+  if (pages <= 1) return '';
+  const link = (n, label, disabled) =>
+    disabled
+      ? `<span class="page-step is-off">${esc(label)}</span>`
+      : `<a class="page-step" href="${esc(hrefFor(n))}">${esc(label)}</a>`;
+  return `<nav class="pager" aria-label="pagination">
+    ${link(page - 1, 'السابق', page <= 1)}
+    <span class="page-now">صفحة ${page} من ${pages}</span>
+    ${link(page + 1, 'التالي', page >= pages)}
+  </nav>`;
+}
+
 export function adminShell({ user, title, active, content, flash = '', error = '' }) {
   const shell = `<div class="shell">
   <aside class="sidebar">

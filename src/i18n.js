@@ -55,6 +55,8 @@ function whyPhrase(text) {
 const ARW = '[\u0600-\u06FF][\u0600-\u06FF ]*';
 
 export const PATTERNS = [
+  // the pager's position line
+  [/^صفحة (\d+) من (\d+)$/, (m, page, pages) => `Page ${page} of ${pages}`],
   // the list cap, read at the top of the card: "· عرض 24 من 31"
   [/^· عرض (\d+) من (\d+)$/, (m, shown, total) => `· Showing ${shown} of ${total}`],
   // The refusal lists everything holding the file; each count and each reason is

@@ -278,6 +278,7 @@ const server = http.createServer(async (req, res) => {
             patients: q.patientsList(),
             stats: q.patientStats(),
             query: url.searchParams.get('q') || '',
+            page: Number(url.searchParams.get('page') || 1),
             flash: msg,
             error: err,
           })

@@ -1,6 +1,6 @@
-import { adminShell, esc, icon } from './layout.js';
+import { adminShell, esc, icon, pager } from './layout.js';
 import { money, num, arDateTime, arDayMonth, arWeekday, arClock, ageFromYear, todayIso } from '../format.js';
-import { englishOf } from '../i18n.js';
+import { englishOf, getLang } from '../i18n.js';
 import { APPT_STATUS, APPT_KIND, INV_STATUS, INV_METHOD, LAB_STATUS, MSG_STATUS, MSG_CHANNEL, GENDER, label } from '../enums.js';
 
 const GREEN = ['completed', 'ready', 'paid', 'replied'];
@@ -95,11 +95,24 @@ function searchableText(p) {
   return parts.filter(Boolean).join(' ').toLowerCase();
 }
 
-export function patientsPage({ user, patients, stats, query = '', flash, error }) {
+export function patientsPage({ user, patients, stats, query = '', page = 1, flash, error }) {
   const term = query.trim().toLowerCase();
-  const rows = term
+  const matched = term
     ? patients.filter((p) => searchableText(p).includes(term) || String(p.phone).replace(/\s+/g, '').includes(term.replace(/\s+/g, '')))
     : patients;
+  const perPage = 24;
+  const total = matched.length;
+  const pages = Math.max(1, Math.ceil(total / perPage));
+  const current = Math.min(Math.max(1, Number(page) || 1), pages);
+  const rows = matched.slice((current - 1) * perPage, current * perPage);
+  const lang = getLang();
+  const hrefFor = (n) => {
+    const q = new URLSearchParams();
+    if (query) q.set('q', query);
+    if (n > 1) q.set('page', String(n));
+    q.set('lang', lang);
+    return `/app/patients?${q.toString()}`;
+  };
   const content = `
   <div class="kpi-grid">
     ${kpi('إجمالي المرضى', num(stats.total), 'في ملفات العيادة')}
@@ -110,7 +123,7 @@ export function patientsPage({ user, patients, stats, query = '', flash, error }
   <div class="two-col">
     <div class="card">
       <div class="card-head">
-        <h3>ملفات المرضى <span class="muted" style="font-weight:400;font-size:13px">· عرض ${esc(num(Math.min(rows.length, 24)))} من ${esc(num(rows.length))}</span></h3>
+        <h3>ملفات المرضى <span class="muted" style="font-weight:400;font-size:13px">· عرض ${esc(num(rows.length))} من ${esc(num(total))}</span></h3>
         <form class="inline-form" method="get" action="/app/patients">
           <div class="field"><input name="q" value="${esc(query)}" placeholder="ابحث بالاسم أو التليفون" /></div>
           <button class="btn btn-sm" type="submit">بحث</button>
@@ -121,7 +134,6 @@ export function patientsPage({ user, patients, stats, query = '', flash, error }
           <thead><tr><th>المريض</th><th>العمر</th><th>المدينة</th><th>الزيارات</th><th>آخر زيارة</th><th>مستحق</th><th></th></tr></thead>
           <tbody>
             ${rows
-              .slice(0, 24)
               .map(
                 (p) => `<tr>
                 <td><div class="cell-strong">${esc(p.name)}</div><div class="cell-muted">${esc(p.phone)}</div></td>
@@ -140,6 +152,7 @@ export function patientsPage({ user, patients, stats, query = '', flash, error }
           </tbody>
         </table>
       </div>
+      ${pager({ page: current, pages, hrefFor })}
     </div>
 
     <div class="card">
