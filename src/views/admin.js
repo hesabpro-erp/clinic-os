@@ -82,15 +82,15 @@ export function dashboardPage({ user, kpis, series, featured, flash }) {
   return adminShell({ user, title: 'لوحة التحكم', active: '/app', content, flash });
 }
 
-// Everything a patient row prints is searchable, in both languages: the stored value and
-// its English form, the phone with and without spaces, and the age the row shows.
+// The box searches what identifies a person: the name and the city in both scripts, and
+// the phone with or without spaces. Age and gender are deliberately left out: a number in
+// this box means a phone, and matching an age against it puts rows in the list that the
+// manager did not ask for.
 function searchableText(p) {
   const parts = [
     p.name, englishOf(p.name),
     p.city, englishOf(p.city),
     p.phone, String(p.phone).replace(/\s+/g, ''),
-    label(GENDER, p.gender), p.gender === 'female' ? 'أنثى' : 'ذكر', p.gender === 'female' ? 'Female' : 'Male',
-    String(ageFromYear(p.birth_year)),
   ];
   return parts.filter(Boolean).join(' ').toLowerCase();
 }
