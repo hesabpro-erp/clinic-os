@@ -54,7 +54,32 @@ function whyPhrase(text) {
 
 const ARW = '[\u0600-\u06FF][\u0600-\u06FF ]*';
 
+const NUM_UNITS = {
+  'فاتورة': 'invoices',
+  'فواتير': 'invoices',
+  'موعد': 'appointments',
+  'مواعيد': 'appointments',
+  'زيارة': 'visits',
+  'زيارات': 'visits',
+  'طلب': 'requests',
+  'طلبات': 'requests',
+  'رسالة': 'messages',
+  'رسائل': 'messages',
+  'حساب': 'accounts',
+  'حسابات': 'accounts',
+  'حجز': 'bookings',
+  'حجوزات': 'bookings',
+  'تقييم': 'reviews',
+  'تقييمات': 'reviews',
+  'عميل مسجل': 'registered customers',
+  'عملاء مسجلين': 'registered customers',
+  'تحليل معملي': 'lab tests',
+  'تحاليل معملية': 'lab tests',
+};
+
 export const PATTERNS = [
+  // a number next to a noun: Arabic picks the noun form from the number, English does not
+  [/^(\d+) (تحاليل معملية|عملاء مسجلين|تحليل معملي|عميل مسجل|تقييمات|فاتورة|فواتير|مواعيد|زيارات|حسابات|حجوزات|زيارة|طلبات|رسالة|رسائل|تقييم|موعد|حساب|طلب|حجز)$/, (m, n, unit) => `${n} ${NUM_UNITS[unit]}`],
   // the pager's position line
   [/^صفحة (\d+) من (\d+)$/, (m, page, pages) => `Page ${page} of ${pages}`],
   // the list cap, read at the top of the card: "· عرض 24 من 31"

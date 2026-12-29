@@ -127,3 +127,14 @@ export function arClock(time) {
 export function ageFromYear(year) {
   return new Date().getFullYear() - Number(year);
 }
+
+// Arabic counts a noun by its number: one, two, a few (3-10), many (11 and up). A count
+// line that prints "2 صف" instead of "صفّان" is wrong to a reader even though both words
+// are spelled right, so every number that sits next to a noun goes through here.
+export function arCount(n, one, two, few, many) {
+  const v = Number(n) || 0;
+  if (v === 1) return one;
+  if (v === 2) return two;
+  if (v >= 3 && v <= 10) return `${v} ${few}`;
+  return `${v} ${many}`;
+}

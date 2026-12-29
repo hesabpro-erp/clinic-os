@@ -1,5 +1,5 @@
 import { adminShell, esc, icon, pager } from './layout.js';
-import { money, num, arDateTime, arDayMonth, arWeekday, arClock, ageFromYear, todayIso } from '../format.js';
+import { money, num, arDateTime, arDayMonth, arWeekday, arClock, ageFromYear, todayIso, arCount } from '../format.js';
 import { englishOf, getLang } from '../i18n.js';
 import { APPT_STATUS, APPT_KIND, INV_STATUS, INV_METHOD, LAB_STATUS, MSG_STATUS, MSG_CHANNEL, GENDER, label } from '../enums.js';
 
@@ -31,7 +31,7 @@ function chart(series, { height = 300, captions = true } = {}) {
       .map((s) => {
         const h = Math.max(6, Math.round((s.total / max) * 100));
         return `<div class="col">
-          <div class="bar bar-teal" style="height:${h}%" title="${esc(label(s))} · ${esc(num(s.total))} موعد"></div>
+          <div class="bar bar-teal" style="height:${h}%" title="${esc(label(s))} · ${esc(arCount(s.total, 'موعد واحد', 'موعدين', 'مواعيد', 'موعد'))}"></div>
         </div>`;
       })
       .join('\n    ')}
@@ -194,7 +194,7 @@ export function appointmentsPage({ user, rows, stats, day, flash }) {
 
   <div class="card">
     <div class="card-head">
-      <h3>جدول ${esc(dayLabel)} — ${esc(num(rows.length))} موعد</h3>
+      <h3>جدول ${esc(dayLabel)} — ${esc(arCount(rows.length, 'موعد واحد', 'موعدين', 'مواعيد', 'موعد'))}</h3>
       <div class="filters">
         <a href="/app/appointments" class="${day === todayIso() ? 'on' : ''}">اليوم</a>
         <a href="/app/appointments?day=${todayIso(1)}" class="${day === todayIso(1) ? 'on' : ''}">غدًا</a>
@@ -388,7 +388,7 @@ export function doctorsPage({ user, doctors, stats, flash }) {
 export function invoicesPage({ user, invoices, summary, flash }) {
   const content = `
   <div class="kpi-grid">
-    ${kpi('فواتير اليوم', money(summary.todayTotal), `${num(summary.todayCount)} فاتورة`)}
+    ${kpi('فواتير اليوم', money(summary.todayTotal), `${arCount(summary.todayCount, 'فاتورة واحدة', 'فاتورتين', 'فواتير', 'فاتورة')}`)}
     ${kpi('محصّل اليوم', money(summary.todayPaid), 'كاش وفيزا', 'up')}
     ${kpi('مستحق على المرضى', money(summary.due), 'من كل الفواتير', 'down')}
   </div>
@@ -435,7 +435,7 @@ export function labPage({ user, tests, summary, flash }) {
   <div class="card">
     <div class="card-head">
       <h3>طلبات المعمل</h3>
-      <span class="muted">${esc(num(summary.total))} طلب</span>
+      <span class="muted">${esc(arCount(summary.total, 'طلب واحد', 'طلبين', 'طلبات', 'طلب'))}</span>
     </div>
     <div class="table-wrap">
       <table class="data">
@@ -477,7 +477,7 @@ export function messagesPage({ user, messages, summary, flash }) {
   </div>
 
   <div class="card">
-    <div class="card-head"><h3>صندوق التواصل</h3><span class="muted">آخر ${esc(num(messages.length))} رسالة</span></div>
+    <div class="card-head"><h3>صندوق التواصل</h3><span class="muted">${esc('آخر')} ${esc(arCount(messages.length, 'رسالة واحدة', 'رسالتين', 'رسائل', 'رسالة'))}</span></div>
     ${messages
       .map(
         (m) => `<div class="msg-row">
@@ -537,7 +537,7 @@ export function reportsPage({ user, series, byDoctor, diagnoses, paymentMix, att
       <div class="card-head"><h3>أكثر التشخيصات</h3></div>
       ${diagnoses
         .map(
-          (d) => `<div class="stat-line"><span>${esc(d.diagnosis)}</span><b>${esc(num(d.n))} زيارة</b></div>`
+          (d) => `<div class="stat-line"><span>${esc(d.diagnosis)}</span><b>${esc(arCount(d.n, 'زيارة واحدة', 'زيارتين', 'زيارات', 'زيارة'))}</b></div>`
         )
         .join('\n      ')}
       <div class="card-head" style="margin-top:18px"><h3>حالات المواعيد</h3></div>
@@ -575,7 +575,7 @@ export function settingsPage({ user, settings, users, flash }) {
     </div>
 
     <div class="card">
-      <div class="card-head"><h3>المستخدمون والصلاحيات</h3><span class="muted">${esc(num(users.length))} حساب</span></div>
+      <div class="card-head"><h3>المستخدمون والصلاحيات</h3><span class="muted">${esc(arCount(users.length, 'حساب واحد', 'حسابين', 'حسابات', 'حساب'))}</span></div>
       <div class="table-wrap">
         <table class="data">
           <thead><tr><th>المستخدم</th><th>البريد</th><th>الدور</th><th>يفتح</th></tr></thead>
@@ -611,7 +611,7 @@ export function staffPage({ user, staff, counts, flash, error }) {
   </div>
   <div class="staff-stack">
     <div class="card">
-      <div class="card-head"><h3>المستخدمون والصلاحيات</h3><span class="muted">${num(counts.total)} حساب</span></div>
+      <div class="card-head"><h3>المستخدمون والصلاحيات</h3><span class="muted">${esc(arCount(counts.total, 'حساب واحد', 'حسابين', 'حسابات', 'حساب'))}</span></div>
       <div class="table-wrap">
         <table class="data">
           <thead><tr><th>الاسم</th><th>البريد</th><th>الصلاحية</th><th>الوصول</th><th></th></tr></thead>
