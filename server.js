@@ -564,12 +564,13 @@ const server = http.createServer(async (req, res) => {
     if (pathname === '/m/patient') {
       if (!user) return redirect(res, '/login?next=/m/patient');
       if (!['admin', 'patient'].includes(user.role)) return redirect(res, homeFor(user));
+      const pid = user.patient_id || 1;
       sendHtml(
         res,
         patientAppPage({
           user,
-          portal: q.patientPortal(user.patient_id),
-          visits: q.patientVisits(user.patient_id, 4),
+          portal: q.patientPortal(pid),
+          visits: q.patientVisits(pid, 4),
           act: url.searchParams.get('act') || '',
           flash: msg,
           error: err,

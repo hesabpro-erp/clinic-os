@@ -2,6 +2,7 @@
 // Views stay single-source: every rendered page passes through localize().
 
 import BASE_DICT from './i18n.dict.js';
+import DATA from './i18n.data.js';
 
 export const AR = 'ar';
 export const EN = 'en';
@@ -16,7 +17,7 @@ export function getLang() { return current; }
 export function isEn() { return current === EN; }
 
 // Arabic source string -> English. Keys are the exact strings used in the views.
-export const DICT = { ...BASE_DICT };
+export const DICT = { ...BASE_DICT, ...DATA };
 
 // Numeric / templated strings first, then exact phrases. No substring rewriting:
 // a string either matches a pattern, matches the dictionary exactly, or stays as is.
@@ -140,3 +141,13 @@ export function untranslated(html) {
   });
   return [...found];
 }
+
+// Extra patterns for seeded data combinations (time · patient · doctor, room, fee).
+PATTERNS.unshift(
+  [/^(د\. [\u0600-\u06FF ]+) · ([\u0600-\u06FF ]+) · (\d{1,2}:\d{2})$/, (m, d, sp, t) => `${tr(d)} · ${tr(sp)} · ${t}`],
+  [/^(\d{1,2}:\d{2}) · ([\u0600-\u06FF ]+) · (د\. [\u0600-\u06FF ]+)$/, (m, t, n, d) => `${t} · ${tr(n)} · ${tr(d)}`],
+  [/^جدول اليوم — (\d+) موعد$/, (m, n) => `Today’s schedule — ${n} appointments`],
+  [/^إجمالي ([\d,]+) موعد$/, (m, n) => `Total ${n} appointments`],
+  [/^([\u0600-\u06FF ]+) · (\d+) EGP$/, (m, k, fee) => `${tr(k)} · ${fee} EGP`],
+  [/^غرفة (\d+)$/, (m, n) => `Room ${n}`],
+);
