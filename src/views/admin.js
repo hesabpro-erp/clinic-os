@@ -589,7 +589,7 @@ export function staffPage({ user, staff, counts, flash, error }) {
       <div class="card-head"><h3>إضافة مستخدم</h3></div>
       <form method="post" action="/app/staff" class="m-stack">
         <div class="field"><label for="sn">الاسم</label><input id="sn" name="name" required placeholder="اسم المستخدم" /></div>
-        <div class="field"><label for="se">البريد الإلكتروني</label><input id="se" name="email" type="email" required dir="ltr" placeholder="name@clinic.example" /></div>
+        <div class="field"><label for="se">البريد الإلكتروني</label><input id="se" name="email" type="email" required dir="ltr" placeholder="name@clinicos.app" /></div>
         <div class="field"><label for="sp">كلمة المرور</label><input id="sp" name="password" type="text" required minlength="6" dir="ltr" placeholder="6 أحرف على الأقل" /></div>
         <div class="form-grid">
           <div class="field"><label for="sr">الدور</label>
