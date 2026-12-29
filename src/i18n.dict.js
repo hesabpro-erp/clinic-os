@@ -1,5 +1,10 @@
 // English dictionary for Clinic OS. Keys are the exact Arabic strings used in views or data.
 export default {
+  'المواعيد المسجلة كل يوم': 'Appointments recorded each day',
+  'المواعيد اليومية': 'Daily appointments',
+  'الجهة': 'Unit',
+  'الموعد': 'Slot',
+
   // ---- navigation & shell ----
   'الرئيسية': 'Home',
   'المرضى': 'Patients',
@@ -389,7 +394,7 @@ export default {
   'ابحث بالاسم أو التليفون': 'Search by name or phone',
   'حساسية، أمراض مزمنة...': 'Allergies, chronic conditions...',
   'السؤال': 'Question',
-  'موعد اليوم': 'Today’s appointment',
+  'موعد اليوم': 'Today’s appointments',
   'استقبال يسجل الحضور ويوزع الدور': 'Reception records attendance and assigns the queue',
   'سجّل الحضور والدور': 'Record attendance and queue',
   'في ملفات العيادة': 'In clinic records',

@@ -202,7 +202,9 @@ const server = http.createServer(async (req, res) => {
       const role = pathname.split('/').pop();
       const target = one('SELECT * FROM users WHERE role = ?', role);
       if (!target) return redirect(res, '/login');
-      redirect(res, homeFor(target), { 'Set-Cookie': setSession(res, target) });
+      const nextPath = url.searchParams.get('next');
+      const dest = nextPath && nextPath.startsWith('/') && !nextPath.startsWith('//') ? nextPath : homeFor(target);
+      redirect(res, dest, { 'Set-Cookie': setSession(res, target) });
       return;
     }
 

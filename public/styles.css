@@ -72,7 +72,7 @@ body {
   font-family: 'Tajawal', 'Noto Kufi Arabic', system-ui, -apple-system, 'Segoe UI', 'Noto Color Emoji', sans-serif;
   background: var(--bg);
   color: var(--ink);
-  direction: rtl;
+  direction: inherit;
   -webkit-font-smoothing: antialiased;
   font-size: 15px;
   line-height: 1.6;
@@ -755,7 +755,7 @@ textarea {
 
 .demo-btn {
   width: 100%;
-  text-align: right;
+  text-align: end;
   background: #f8fafc;
   border: 1px solid var(--line);
   border-radius: 10px;
@@ -1096,7 +1096,7 @@ table.data {
 }
 
 table.data th {
-  text-align: right;
+  text-align: end;
   font-weight: 500;
   color: var(--muted);
   font-size: 12.5px;
@@ -2345,3 +2345,36 @@ html[dir="ltr"] .hero-copy { text-align: left; }
   .chart .bar { min-height: 4px; }
   .hero-copy h1 { font-size: 26px; }
 }
+
+/* activity table: real header row, no mid-phrase wrapping */
+.activity-row { grid-template-columns: 1fr 120px 70px; }
+.activity-row .qty { white-space: nowrap; }
+.activity-head { font-size: 12px; text-transform: uppercase; letter-spacing: .04em; color: #94a3b8; padding-top: 2px; }
+.activity-head > div:last-child { min-height: 1px; }
+.thumb-mark { width: 36px; height: 36px; border-radius: 10px; display: grid; place-items: center; background: #e6f0ee; color: #0e6b5f; }
+.chart-legend { display: flex; align-items: center; gap: 8px; margin: 10px 0 0; font-size: 12.5px; color: #64748b; }
+.chart-legend .dot { width: 10px; height: 10px; border-radius: 3px; background: #0e6b5f; display: inline-block; }
+.chart .cap { font-size: 11px; color: #94a3b8; }
+
+/* login: demo accounts stack the email under the name */
+.demo-btn { display: block; }
+.demo-line { display: block; }
+.demo-line small { display: block; font-size: 12px; color: #64748b; margin-top: 2px; }
+.demo-note { display: block; font-size: 12px; color: #64748b; margin-top: 4px; }
+
+/* login: the lockup sits on the dark photo panel, so give it a light treatment */
+.auth-brand { display: inline-block; padding: 8px 14px; border-radius: 14px; background: rgba(255,255,255,.92); }
+
+@media (max-width: 560px) {
+  .activity-row { grid-template-columns: 1fr 86px 52px; gap: 6px; }
+  .activity-row .name { font-size: 13.5px; min-width: 0; }
+  .activity-row .name .thumb-av, .activity-row .name .thumb-mark { width: 30px; height: 30px; }
+  .activity-head { font-size: 11px; }
+}
+
+.chart { gap: 5px; padding-inline: 2px; }
+.chart .cap { font-size: 10.5px; white-space: nowrap; }
+.chart .col { min-width: 0; }
+
+.activity-row { grid-template-columns: 1fr 170px 60px; }
+.chart .cap { font-size: 10px; }

@@ -25,13 +25,18 @@ function chart(series, { height = 300, captions = false } = {}) {
         const h = Math.max(6, Math.round((s.total / max) * 100));
         return `<div class="col">
           <div class="val">${esc(num(s.total))}</div>
-          <div class="bar ${i % 2 === 0 ? 'bar-teal' : 'bar-blue'}" style="height:${h}%" title="${esc(arDayMonth(s.day))} · ${esc(num(s.total))} موعد"></div>
-          ${captions ? `<div class="cap">${esc(arDayMonth(s.day))}</div>` : ''}
+          <div class="bar bar-teal" style="height:${h}%" title="${esc(arDayMonth(s.day))} · ${esc(num(s.total))} موعد"></div>
+          ${captions ? `<div class="cap">${i % 2 === 0 ? esc(arDayMonth(s.day)) : ''}</div>` : ''}
         </div>`;
       })
       .join('\n    ')}
   </div>`;
 }
+
+const ICON_MARK = {
+  room: '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M4 21V9l8-5 8 5v12"/><path d="M9 21v-6h6v6"/></svg>',
+  lab: '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M9 3h6v5l4 9a2 2 0 0 1-1.8 3H6.8A2 2 0 0 1 5 17l4-9z"/><path d="M7.5 14h9"/></svg>',
+};
 
 export function dashboardPage({ user, kpis, series, featured, flash }) {
   const content = `
@@ -44,16 +49,23 @@ export function dashboardPage({ user, kpis, series, featured, flash }) {
   <div class="card">
     <div class="card-head">
       <h3>الأداء خلال 14 يوم</h3>
+      <span class="muted">المواعيد المسجلة كل يوم</span>
     </div>
-    ${chart(series)}
+    ${chart(series, { captions: true })}
+    <p class="chart-legend"><span class="dot"></span>المواعيد اليومية</p>
   </div>
 
   <div class="card">
     <div class="card-head"><h3>آخر النشاط</h3><a class="muted" href="/app/appointments">كل المواعيد</a></div>
+    <div class="activity-row activity-head"><div>الجهة</div><div>الموعد</div><div></div></div>
     ${featured
       .map(
         (f) => `<div class="activity-row">
-        <div class="name"><span class="cell-icon"><img class="thumb-av" src="${esc(f.img)}" alt="" loading="lazy" /></span>${esc(f.title)}</div>
+        <div class="name"><span class="cell-icon">${
+          f.kind === 'doctor'
+            ? `<img class="thumb-av" src="${esc(f.img)}" alt="${esc(f.title)}" loading="lazy" />`
+            : `<span class="thumb-mark">${ICON_MARK[f.kind] || ''}</span>`
+        }</span>${esc(f.title)}</div>
         <div class="qty">${esc(f.sub)}</div>
         <div><a class="chip" href="${f.href}">عرض</a></div>
       </div>`

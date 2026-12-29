@@ -10,7 +10,7 @@ const DEMO = [
 export function loginPage({ error = '', kpis, next = '' }) {
   const body = `<div class="auth-wrap">
   <section class="auth-side has-photo">
-    <div style="margin:0 0 6px">${brandLockup({ size: 30 })}</div>
+    <div class="auth-brand">${brandLockup({ size: 30 })}</div>
     <h2>عيادتك منظمة من الحجز<br />حتى الروشتة</h2>
     <p>نظام سهل وسريع على الكمبيوتر والموبايل، بالعربي والإنجليزي.</p>
     <div class="stats">
@@ -42,8 +42,8 @@ export function loginPage({ error = '', kpis, next = '' }) {
         <h4>حسابات التجربة — اضغط لتعبئة البيانات</h4>
         ${DEMO.map(
           (d) => `<button class="demo-btn" type="button" data-email="${esc(d.email)}" data-pass="${esc(d.password)}">
-          <span><b>${esc(d.role)}</b> · ${esc(d.name)}<br /><span style="font-size:12px;color:#64748b">${esc(d.note)}</span></span>
-          <small>${esc(d.email)}</small>
+          <span class="demo-line"><b>${esc(d.role)}</b> · ${esc(d.name)}<small dir="ltr">${esc(d.email)}</small></span>
+          <span class="demo-note">${esc(d.note)}</span>
         </button>`
         ).join('\n        ')}
       </div>
