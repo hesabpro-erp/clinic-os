@@ -97,7 +97,7 @@ export function patientsPage({ user, patients, stats, query = '', flash }) {
         </form>
       </div>
       <div class="table-wrap">
-        <table class="data">
+        <table class="data patients-table">
           <thead><tr><th>المريض</th><th>العمر</th><th>المدينة</th><th>الزيارات</th><th>آخر زيارة</th><th>مستحق</th><th></th></tr></thead>
           <tbody>
             ${rows
@@ -403,7 +403,7 @@ export function labPage({ user, tests, summary, flash }) {
       <span class="muted">${esc(num(summary.total))} طلب</span>
     </div>
     <div class="table-wrap">
-      <table class="data patients-table">
+      <table class="data">
         <thead><tr><th>المريض</th><th>الطبيب</th><th>التحليل</th><th>وقت الطلب</th><th>الحالة</th><th>النتيجة</th><th></th></tr></thead>
         <tbody>
           ${tests

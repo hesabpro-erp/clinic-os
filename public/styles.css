@@ -755,7 +755,7 @@ textarea {
 
 .demo-btn {
   width: 100%;
-  text-align: end;
+  text-align: start;
   background: #f8fafc;
   border: 1px solid var(--line);
   border-radius: 10px;
@@ -1096,7 +1096,7 @@ table.data {
 }
 
 table.data th {
-  text-align: end;
+  text-align: start;
   font-weight: 500;
   color: var(--muted);
   font-size: 12.5px;
@@ -2382,7 +2382,11 @@ html[dir="ltr"] .hero-copy { text-align: left; }
 .back-arrow { display: inline-block; }
 [dir="rtl"] .back-arrow { transform: scaleX(-1); }
 @media (max-width: 1400px) {
-  .patients-table th:nth-child(4), .patients-table td:nth-child(4) { display: none; }
+  .patients-table th:nth-child(4), .patients-table td:nth-child(4),
+  .patients-table th:nth-child(5), .patients-table td:nth-child(5) { display: none; }
+}
+@media (max-width: 1000px) {
+  .chart .cap { display: none; }
 }
 @media (max-width: 560px) {
   .activity-row { grid-template-columns: 1fr auto; row-gap: 2px; }
