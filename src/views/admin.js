@@ -110,7 +110,7 @@ export function patientsPage({ user, patients, stats, query = '', flash, error }
   <div class="two-col">
     <div class="card">
       <div class="card-head">
-        <h3>ملفات المرضى</h3>
+        <h3>ملفات المرضى <span class="muted" style="font-weight:400;font-size:13px">· عرض ${esc(num(Math.min(rows.length, 24)))} من ${esc(num(rows.length))}</span></h3>
         <form class="inline-form" method="get" action="/app/patients">
           <div class="field"><input name="q" value="${esc(query)}" placeholder="ابحث بالاسم أو التليفون" /></div>
           <button class="btn btn-sm" type="submit">بحث</button>
@@ -140,7 +140,6 @@ export function patientsPage({ user, patients, stats, query = '', flash, error }
           </tbody>
         </table>
       </div>
-      <p class="cell-muted" style="margin-top:10px">عرض ${esc(num(Math.min(rows.length, 24)))} من ${esc(num(rows.length))} مريض</p>
     </div>
 
     <div class="card">

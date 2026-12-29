@@ -1,6 +1,7 @@
 // Seeded demo data rendered in the English view: people, places, clinical text.
 // Keys are the exact seeded strings; localize() looks them up like any other string.
 export default {
+  'الكرياتينين 0.9 — ضمن المعدل الطبيعي': 'Creatinine 0.9 — within the normal range',
   'د. أحمد سامي': 'Dr. Ahmed Samy',
   'د. منى عادل': 'Dr. Mona Adel',
   'د. سارة منير': 'Dr. Sara Mounir',

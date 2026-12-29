@@ -374,6 +374,7 @@ export default {
 
   // ---- more UI ----
   'بحث': 'Search',
+  'أرشفة': 'Archive',
   'عرض': 'View',
   'اليوم': 'Today',
   'غدًا': 'Tomorrow',
