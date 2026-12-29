@@ -2,7 +2,7 @@ import http from 'node:http';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { one, all, run, getSetting, isSeeded, migrateEnumCodes } from './src/db.js';
+import { one, all, run, getSetting, isSeeded, migrateEnumCodes, clearDemoCopy } from './src/db.js';
 import { seed } from './src/seed.js';
 import { verifyPassword, hashPassword, signSession, readSession } from './src/auth.js';
 import * as q from './src/queries.js';
@@ -21,7 +21,7 @@ const PORT = Number(process.env.PORT || 3000);
 
 if (!isSeeded()) {
   seed();
-  console.log('seeded demo database');
+  console.log('seeded the database');
 }
 
 const MIME = {
@@ -717,6 +717,14 @@ const server = http.createServer(async (req, res) => {
     failurePage(res, { status: 500 });
   }
 });
+
+// Old demo wording is removed from an existing database before the server answers.
+try {
+  const demo = clearDemoCopy();
+  if (demo.cleared) console.log('[copy migration] removed the demo-data line from settings');
+} catch (error) {
+  console.error('[copy migration] failed', error);
+}
 
 // The boot migration runs before the server takes a request: any Arabic label still
 // stored in an enumerated column is mapped to its code, and anything unrecognised is

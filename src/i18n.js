@@ -88,7 +88,6 @@ export const PATTERNS = [
   [/^(اتصال|واتساب|الموقع) · (\d{4} \d{3} \d{4})$/, (m, ch, phone) => `${CHANNEL[ch]} · ${phone}`],
   [/^([\u0600-\u06FF ]+) — (\d{4} \d{3} \d{4})$/, (m, name, phone) => `${tr(name)} — ${phone}`],
   [/^عرض (\d+) من (\d+) مريض$/, (m, a, b) => `Showing ${a} of ${b} patients`],
-  [/^بيانات تجريبية للعرض\. · © 2026 Clinic OS$/, () => 'Demo data. · © 2026 Clinic OS'],
   [/^(\d+) زيارة مكتملة من (\d+) موعد$/, (m, a, b) => `${a} completed visits out of ${b} appointments`],
 ];
 

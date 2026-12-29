@@ -150,7 +150,7 @@ export function landingPage({ kpis, series, featured }) {
       </div>
       <div style="display:flex;gap:10px;flex-wrap:wrap">
         <a class="btn" href="/login">دخول</a>
-        <a class="btn btn-ghost" href="/login">اطلب عرضاً</a>
+        <a class="btn btn-ghost" href="/#features">شوف النظام</a>
       </div>
     </div>
   </section>

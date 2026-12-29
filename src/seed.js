@@ -328,7 +328,6 @@ export function seed() {
     ['currency', 'ج'],
     ['visit_fee', '300'],
     ['sms_sender', 'CLINIC-OS'],
-    ['footer_note', 'بيانات تجريبية للعرض.'],
   ];
   for (const [k, v] of SETTINGS) insSetting.run(k, v);
 

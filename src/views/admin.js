@@ -566,7 +566,7 @@ export function settingsPage({ user, settings, users, flash }) {
           </tbody>
         </table>
       </div>
-      <p class="cell-muted" style="margin-top:10px">الصلاحيات بتتحقق من السيرفر: المريض مش بيقدر يفتح لوحة التحكم، والطبيب مش بيشوف بيانات مريض تاني.</p>
+      <p class="cell-muted" style="margin-top:10px">كل حد بيشوف اللي يخصه بس: المريض بيدخل ملفه ومواعيده، والطبيب بيدخل مرضاه، والإدارة بتشوف العيادة كلها.</p>
     </div>
   </div>`;
 

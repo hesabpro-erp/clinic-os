@@ -178,6 +178,16 @@ function enumColumnsNeedMigration() {
   return false;
 }
 
+// A database seeded by an earlier build can still hold the demo line in its settings.
+// The boot migration clears it, so the line is gone from the data as well as the code.
+export function clearDemoCopy() {
+  const DEMO = ['بيانات تجريبية للعرض.', 'Demo data.', 'Demo data for display'];
+  const hit = db.prepare("SELECT count(*) AS n FROM settings WHERE key = 'footer_note' AND value IN (?, ?, ?)").get(...DEMO);
+  if (!hit || !hit.n) return { cleared: false };
+  db.prepare("DELETE FROM settings WHERE key = 'footer_note'").run();
+  return { cleared: true };
+}
+
 export function migrateEnumCodes() {
   if (!enumColumnsNeedMigration()) return { migrated: false };
   const log = [];
