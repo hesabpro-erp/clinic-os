@@ -98,8 +98,7 @@ export function patientsPage({ user, patients, stats, query = '', flash }) {
                 <td>${esc(num(p.visits))}</td>
                 <td class="cell-muted">${esc(p.last_visit ? arDateTime(p.last_visit) : '—')}</td>
                 <td>${p.due > 0 ? `<span class="chip red">${esc(money(p.due))}</span>` : '<span class="cell-muted">—</span>'}</td>
-                <td style="text-align:end"><form method="post" action="/app/patients/delete" onsubmit="return confirm('حذف ملف ${esc(p.name)}؟');">
-                  <input type="hidden" name="id" value="${p.id}" /><button class="btn btn-sm btn-outline" type="submit">حذف</button></form></td>
+                <td style="text-align:end"><a class="btn btn-sm btn-outline" href="/app/confirm?kind=patient&id=${p.id}">حذف</a></td>
               </tr>`
               )
               .join('\n            ')}
@@ -578,10 +577,7 @@ export function staffPage({ user, staff, counts, flash, error }) {
               <td style="text-align:end">
                 ${u.id === user.id
                   ? '<span class="cell-muted">حسابك</span>'
-                  : `<form method="post" action="/app/staff/delete" onsubmit="return confirm('حذف ${esc(u.name)}؟ الحساب هيتقفل فورًا.');">
-                       <input type="hidden" name="id" value="${u.id}" />
-                       <button class="btn btn-sm btn-outline" type="submit">حذف</button>
-                     </form>`}
+                  : `<a class="btn btn-sm btn-outline" href="/app/confirm?kind=user&id=${u.id}">حذف</a>`}
               </td>
             </tr>`).join('')}
           </tbody>
@@ -607,4 +603,29 @@ export function staffPage({ user, staff, counts, flash, error }) {
     </div>
   </div>`;
   return adminShell({ user, title: 'المستخدمون والصلاحيات', active: '/app/staff', content, flash, error });
+}
+
+export function confirmDeletePage({ user, kind, row }) {
+  const isUser = kind === 'user';
+  const label = isUser ? row.name : row.name;
+  const detail = isUser ? `${row.email} · ${row.role}` : `${row.phone} · ${row.city}`;
+  const content = `
+  <div class="card" style="max-width:560px;margin:40px auto">
+    <div class="card-head"><h3>تأكيد الحذف</h3></div>
+    <div class="card-body">
+      <p style="font-size:15px;margin-bottom:6px">هتحذف ${isUser ? 'المستخدم' : 'ملف المريض'} <b>${esc(label)}</b>؟</p>
+      <p class="cell-muted" style="margin-bottom:16px">${esc(detail)}</p>
+      <p class="cell-muted" style="margin-bottom:18px">${isUser
+        ? 'الحساب هيتقفل فورًا ومش هيقدر يدخل تاني. البيانات المرتبطة بيه مش هتتحذف.'
+        : 'الملف والمواعيد والزيارات والفواتير المرتبطة بيه هتتحذف نهائيًا. الخطوة دي مش ممكن التراجع عنها.'}</p>
+      <div style="display:flex;gap:10px">
+        <form method="post" action="${isUser ? '/app/staff/delete' : '/app/patients/delete'}">
+          <input type="hidden" name="id" value="${row.id}" />
+          <button class="btn" type="submit" style="background:#b91c1c;border-color:#b91c1c">احذف نهائيًا</button>
+        </form>
+        <a class="btn btn-outline" href="${isUser ? '/app/staff' : '/app/patients'}">إلغاء</a>
+      </div>
+    </div>
+  </div>`;
+  return adminShell({ user, title: 'تأكيد الحذف', active: isUser ? '/app/staff' : '/app/patients', content });
 }

@@ -244,6 +244,14 @@ const server = http.createServer(async (req, res) => {
         return;
       }
 
+      if (pathname === '/app/confirm' && req.method === 'GET') {
+        const kind = url.searchParams.get('kind') === 'user' ? 'user' : 'patient';
+        const id = Number(url.searchParams.get('id') || 0);
+        const row = kind === 'user' ? one('SELECT * FROM users WHERE id = ?', id) : one('SELECT * FROM patients WHERE id = ?', id);
+        if (!row) { redirect(res, kind === 'user' ? '/app/staff' : '/app/patients'); return; }
+        sendHtml(res, admin.confirmDeletePage({ user, kind, row }));
+        return;
+      }
       if (pathname === '/app/staff' && req.method === 'GET') {
         sendHtml(res, admin.staffPage({ user, staff: q.staffList(), counts: q.staffCounts(), flash: msg, error: err }));
         return;
@@ -555,7 +563,7 @@ const server = http.createServer(async (req, res) => {
     // ---------------- Patient app ----------------
     if (pathname === '/m/patient') {
       if (!user) return redirect(res, '/login?next=/m/patient');
-      if (user.role !== 'patient' || !user.patient_id) return redirect(res, homeFor(user));
+      if (!['admin', 'patient'].includes(user.role)) return redirect(res, homeFor(user));
       sendHtml(
         res,
         patientAppPage({
@@ -572,7 +580,7 @@ const server = http.createServer(async (req, res) => {
 
     if (pathname === '/m/patient/book' && req.method === 'POST') {
       if (!user) return redirect(res, '/login');
-      if (user.role !== 'patient' || !user.patient_id) return redirect(res, homeFor(user));
+      if (!['admin', 'patient'].includes(user.role)) return redirect(res, homeFor(user));
       const body = await readBody(req);
       const doctorId = Number(body.get('doctor_id'));
       const day = String(body.get('day') || todayIso(1));

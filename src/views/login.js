@@ -1,4 +1,4 @@
-import { doc, esc, globeIcon } from './layout.js';
+import { doc, esc, globeIcon, brandLockup, langSwitch } from './layout.js';
 import { num } from '../format.js';
 
 const DEMO = [
@@ -10,7 +10,7 @@ const DEMO = [
 export function loginPage({ error = '', kpis, next = '' }) {
   const body = `<div class="auth-wrap">
   <section class="auth-side has-photo">
-    <div class="brand" style="color:#fff;margin:0;font-size:24px">Clinic OS</div>
+    <div style="margin:0 0 6px">${brandLockup({ size: 30 })}</div>
     <h2>عيادتك منظمة من الحجز<br />حتى الروشتة</h2>
     <p>نظام سهل وسريع على الكمبيوتر والموبايل، بالعربي والإنجليزي.</p>
     <div class="stats">
@@ -22,6 +22,7 @@ export function loginPage({ error = '', kpis, next = '' }) {
   </section>
   <section class="auth-main">
     <div class="auth-card">
+      <div style="display:flex;justify-content:flex-end;margin-bottom:6px">${langSwitch('/login')}</div>
       <h1>تسجيل الدخول</h1>
       <p class="sub">ادخل بحسابك للوصول للوحة التحكم أو تطبيق الموبايل.</p>
       ${error ? `<div class="alert alert-error">${esc(error)}</div>` : ''}

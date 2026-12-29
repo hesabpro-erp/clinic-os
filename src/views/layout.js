@@ -162,8 +162,12 @@ export function adminShell({ user, title, active, content, flash = '', error = '
       </form>
     </div>
   </aside>
+  <div class="backdrop" onclick="document.body.classList.remove('nav-open')"></div>
   <div class="main">
     <header class="topbar">
+      <button class="nav-toggle" type="button" aria-label="القائمة" onclick="document.body.classList.toggle('nav-open')">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
+      </button>
       <h1>${esc(title)}</h1>
       <button class="icon-btn" type="button" title="التنبيهات">${icon('bell', 18)}<span class="dot">3</span></button>
       ${langSwitch('/app')}

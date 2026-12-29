@@ -1,4 +1,4 @@
-import { doc, esc, icon } from './layout.js';
+import { doc, esc, icon, brandLockup, langSwitch } from './layout.js';
 import { money, num, arDateTime, arWeekday, arClock, arDayMonth } from '../format.js';
 
 function shell({ title, subtitle, body, tabs, user, logout = true }) {
@@ -9,7 +9,7 @@ function shell({ title, subtitle, body, tabs, user, logout = true }) {
   <div class="device">
     <div class="device-screen">
       <header class="m-head">
-        <div class="t">Clinic OS</div>
+        <div class="m-head-row">${brandLockup({ size: 22 })}${langSwitch('/m/' + (tabs && tabs.langPath ? tabs.langPath : 'doctor'))}</div>
         <div class="s">${esc(subtitle)}</div>
       </header>
       <div class="m-body">
